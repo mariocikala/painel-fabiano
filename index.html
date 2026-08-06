@@ -1,0 +1,1090 @@
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cikala — Painel de Prioridades (Ago/2026)</title>
+<meta name="description" content="Painel de marketing/e-commerce Cikala — gasto e retorno de anúncio por produto/canal/campanha, Curva ABC e status do relatório de prioridades para o Fabiano.">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--page-plane);
+    color: var(--text-primary);
+  }
+  .viz-root {
+    color-scheme: light;
+    --surface-1:      #fcfcfb;
+    --page-plane:     #f9f9f7;
+    --text-primary:   #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted:     #898781;
+    --gridline:       #e1e0d9;
+    --baseline:       #c3c2b7;
+    --border:         rgba(11,11,11,0.10);
+    --success-text:   #006300;
+
+    --series-1: #2a78d6; /* blue    - Google / CK300 */
+    --series-2: #eb6834; /* orange  - Meta / CK500 */
+    --series-3: #1baf7a; /* aqua    - Tela Shade */
+    --series-4: #eda100; /* yellow  - Capa Térmica */
+    --series-5: #e87ba4; /* magenta - Tatame */
+    --series-gray: #898781; /* Outros/Geral, sem-serie */
+
+    --seq-100: #cde2fb; --seq-250: #86b6ef; --seq-450: #2a78d6; --seq-600: #184f95;
+
+    --status-good: #0ca30c;
+    --status-warning: #fab219;
+    --status-serious: #ec835a;
+    --status-critical: #d03b3b;
+
+    background: var(--page-plane);
+    color: var(--text-primary);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .viz-root {
+      color-scheme: dark;
+      --surface-1:      #1a1a19;
+      --page-plane:     #0d0d0d;
+      --text-primary:   #ffffff;
+      --text-secondary: #c3c2b7;
+      --text-muted:     #898781;
+      --gridline:       #2c2c2a;
+      --baseline:       #383835;
+      --border:         rgba(255,255,255,0.10);
+      --success-text:   #0ca30c;
+
+      --series-1: #3987e5;
+      --series-2: #d95926;
+      --series-3: #199e70;
+      --series-4: #c98500;
+      --series-5: #d55181;
+      --series-gray: #898781;
+
+      --seq-100: #cde2fb; --seq-250: #86b6ef; --seq-450: #3987e5; --seq-600: #184f95;
+    }
+  }
+  :root[data-theme="dark"] .viz-root {
+    color-scheme: dark;
+    --surface-1:      #1a1a19;
+    --page-plane:     #0d0d0d;
+    --text-primary:   #ffffff;
+    --text-secondary: #c3c2b7;
+    --text-muted:     #898781;
+    --gridline:       #2c2c2a;
+    --baseline:       #383835;
+    --border:         rgba(255,255,255,0.10);
+    --success-text:   #0ca30c;
+    --series-1: #3987e5;
+    --series-2: #d95926;
+    --series-3: #199e70;
+    --series-4: #c98500;
+    --series-5: #d55181;
+    --series-gray: #898781;
+    --seq-100: #cde2fb; --seq-250: #86b6ef; --seq-450: #3987e5; --seq-600: #184f95;
+  }
+  :root[data-theme="light"] .viz-root {
+    color-scheme: light;
+  }
+
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 20px 20px 64px; }
+
+  header.page-head {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 16px; flex-wrap: wrap; padding: 22px 0 18px; border-bottom: 1px solid var(--border);
+  }
+  .page-head h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .page-head .sub { color: var(--text-secondary); font-size: 13.5px; margin: 0; }
+  .page-head .meta { color: var(--text-muted); font-size: 12px; margin-top: 6px; }
+  .theme-toggle {
+    display: flex; gap: 4px; background: var(--surface-1); border: 1px solid var(--border);
+    border-radius: 8px; padding: 3px;
+  }
+  .theme-toggle button {
+    border: none; background: transparent; color: var(--text-secondary); font-size: 12px;
+    padding: 6px 10px; border-radius: 6px; cursor: pointer; font-family: inherit;
+  }
+  .theme-toggle button.active { background: var(--series-1); color: #fff; }
+
+  .legend-key {
+    display: flex; gap: 18px; flex-wrap: wrap; font-size: 12px; color: var(--text-secondary);
+    padding: 12px 0; border-bottom: 1px solid var(--border); margin-bottom: 18px;
+  }
+  .legend-key span.dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px; vertical-align: middle; }
+
+  .filter-bar {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 12px 14px; background: var(--surface-1); border: 1px solid var(--border);
+    border-radius: 10px; margin-bottom: 20px; position: sticky; top: 8px; z-index: 5;
+  }
+  .filter-bar .grp { display: flex; align-items: center; gap: 6px; }
+  .filter-bar label { font-size: 11.5px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .03em; margin-right: 2px; }
+  .filter-bar .preset-row { display: flex; border: 1px solid var(--border); border-radius: 7px; overflow: hidden; }
+  .filter-bar .preset-row button {
+    border: none; background: var(--surface-1); color: var(--text-secondary); font-size: 12.5px;
+    padding: 6px 12px; cursor: pointer; font-family: inherit; border-right: 1px solid var(--border);
+  }
+  .filter-bar .preset-row button:last-child { border-right: none; }
+  .filter-bar .preset-row button.active { background: var(--series-1); color: #fff; font-weight: 600; }
+  .filter-bar select {
+    font-family: inherit; font-size: 12.5px; color: var(--text-primary); background: var(--surface-1);
+    border: 1px solid var(--border); border-radius: 7px; padding: 6px 8px; min-width: 150px;
+  }
+  .filter-bar .reset-btn {
+    margin-left: auto; font-size: 12px; color: var(--text-muted); background: none; border: 1px solid var(--border);
+    border-radius: 7px; padding: 6px 10px; cursor: pointer; font-family: inherit;
+  }
+  .filter-bar .reset-btn:hover { color: var(--text-primary); }
+
+  .kpi-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 22px; }
+  @media (max-width: 900px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
+  .kpi-tile {
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px;
+  }
+  .kpi-tile .label { font-size: 11.5px; color: var(--text-muted); margin-bottom: 6px; }
+  .kpi-tile .value { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+  .kpi-tile .delta { font-size: 11.5px; margin-top: 4px; color: var(--text-secondary); }
+  .kpi-tile .delta.good { color: var(--success-text); }
+  .kpi-tile .delta.bad { color: var(--status-critical); }
+
+  section.card {
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px;
+    padding: 18px 20px 20px; margin-bottom: 20px;
+  }
+  section.card h2 { font-size: 15px; margin: 0 0 2px; }
+  section.card .card-sub { font-size: 12px; color: var(--text-muted); margin: 0 0 14px; }
+  section.card .card-note { font-size: 11.5px; color: var(--text-muted); margin-top: 10px; line-height: 1.5; }
+
+  .badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px; }
+  .badge.real { background: rgba(12,163,12,0.12); color: var(--status-good); }
+  .badge.parcial { background: rgba(250,178,25,0.16); color: #9a6a00; }
+  .badge.pendente { background: rgba(137,135,129,0.16); color: var(--text-muted); }
+  :root[data-theme="dark"] .badge.parcial, .viz-root .badge.parcial { color: var(--status-warning); }
+
+  svg text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .chart-wrap { position: relative; }
+  .tooltip {
+    position: absolute; pointer-events: none; background: var(--text-primary); color: var(--surface-1);
+    font-size: 11.5px; padding: 8px 10px; border-radius: 7px; line-height: 1.5; opacity: 0; transition: opacity .08s;
+    white-space: nowrap; z-index: 20; box-shadow: 0 4px 14px rgba(0,0,0,.18);
+  }
+  .tooltip strong { font-variant-numeric: tabular-nums; }
+  .tooltip .row { display:flex; justify-content: space-between; gap: 14px; }
+  .tooltip .key { display:inline-block; width:8px; height:2px; margin-right: 5px; vertical-align: middle; }
+  .chart-legend { display: flex; gap: 16px; font-size: 12px; color: var(--text-secondary); margin-top: 10px; flex-wrap: wrap; }
+  .chart-legend .item { display: flex; align-items: center; gap: 6px; }
+  .chart-legend .swatch { width: 10px; height: 10px; border-radius: 2px; }
+  .chart-legend .line { width: 14px; height: 2px; border-radius: 2px; }
+
+  .barlist { display: flex; flex-direction: column; gap: 10px; }
+  .barlist .row-b { display: grid; grid-template-columns: 190px 1fr 108px; align-items: center; gap: 10px; font-size: 12.5px; }
+  .barlist .row-b .rname { color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .barlist .track { position: relative; height: 22px; background: var(--gridline); border-radius: 4px; overflow: visible; }
+  .barlist .fill { position: absolute; top: 0; height: 22px; border-radius: 4px; cursor: default; }
+  .barlist .baseline-mark { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--baseline); }
+  .barlist .rval { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-primary); font-weight: 600; }
+
+  table.data-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.data-table th {
+    text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .03em; color: var(--text-muted);
+    font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap;
+  }
+  table.data-table td { padding: 8px 10px; border-bottom: 1px solid var(--gridline); color: var(--text-secondary); white-space: nowrap; }
+  table.data-table td.num, table.data-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  table.data-table tbody tr:hover td { background: rgba(42,120,214,0.05); }
+  table.data-table td.strong { color: var(--text-primary); font-weight: 600; }
+  .table-scroll { overflow-x: auto; }
+  .roas-pos { color: var(--success-text); font-weight: 600; }
+  .roas-neg { color: var(--status-critical); font-weight: 600; }
+  .roas-nd { color: var(--text-muted); }
+
+  details.expand { margin-top: 12px; }
+  details.expand summary { cursor: pointer; font-size: 12.5px; color: var(--series-1); font-weight: 600; user-select: none; }
+  details.expand summary:hover { text-decoration: underline; }
+
+  .status-grid { display: flex; flex-direction: column; gap: 10px; }
+  .status-item { display: grid; grid-template-columns: 26px 190px 1fr; gap: 10px; align-items: start; font-size: 12.5px; padding: 8px 0; border-bottom: 1px solid var(--gridline); }
+  .status-item:last-child { border-bottom: none; }
+  .status-item .dot-status { font-size: 15px; line-height: 1.4; }
+  .status-item .title { font-weight: 600; color: var(--text-primary); }
+  .status-item .desc { color: var(--text-secondary); line-height: 1.5; }
+
+  .caveat-list { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--text-secondary); line-height: 1.7; }
+  .caveat-list li { margin-bottom: 4px; }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 860px) { .two-col { grid-template-columns: 1fr; } }
+
+  footer.page-foot { padding: 24px 0 40px; color: var(--text-muted); font-size: 11.5px; line-height: 1.7; }
+  footer.page-foot h3 { font-size: 12.5px; color: var(--text-secondary); margin: 18px 0 6px; }
+  footer.page-foot ul { margin: 4px 0; padding-left: 18px; }
+
+  .empty-note { font-size: 12.5px; color: var(--text-muted); padding: 20px 0; text-align: center; }
+
+  #passGate { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--page-plane); }
+  #passGate .box { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 28px 30px; width: 100%; max-width: 320px; text-align: center; }
+  #passGate h2 { font-size: 16px; margin: 0 0 14px; color: var(--text-primary); }
+  #passGate input { width: 100%; box-sizing: border-box; font-size: 14px; padding: 9px 11px; border-radius: 7px; border: 1px solid var(--border); background: var(--page-plane); color: var(--text-primary); margin-bottom: 10px; font-family: inherit; }
+  #passGate button { width: 100%; font-size: 14px; padding: 9px 11px; border-radius: 7px; border: none; background: var(--series-1); color: #fff; cursor: pointer; font-family: inherit; }
+  #passGate .err { color: var(--status-critical); font-size: 12px; margin-top: 8px; min-height: 16px; }
+</style>
+<div class="viz-root">
+<div id="passGate">
+  <div class="box">
+    <h2>Cikala — acesso ao painel</h2>
+    <input type="password" id="passInput" placeholder="Senha" autofocus>
+    <button type="button" id="passBtn">Entrar</button>
+    <div class="err" id="passErr"></div>
+  </div>
+</div>
+<div class="wrap" id="gatedContent" style="display:none;">
+
+  <header class="page-head">
+    <div>
+      <h1>Cikala — Painel de Prioridades Marketing / E-commerce</h1>
+      <p class="sub">Relatório para Fabiano Cicala · preparado por Mário Pereira Cicala · dados de anúncio até 02/08/2026</p>
+      <p class="meta">Fase 1 do dashboard contínuo pedido pelo Mario (ver "Relatorio Prioridades Fabiano Ago2026") — cobre Google Ads, Meta Ads e Curva ABC. GA4, Shopify e Blog/SEO entram em fases seguintes.</p>
+    </div>
+    <div class="theme-toggle" role="group" aria-label="Tema">
+      <button type="button" data-theme-btn="auto" class="active">Auto</button>
+      <button type="button" data-theme-btn="light">Claro</button>
+      <button type="button" data-theme-btn="dark">Escuro</button>
+    </div>
+  </header>
+
+  <div class="legend-key">
+    <span><span class="dot" style="background:var(--status-good)"></span><strong>Real/apurado</strong> — vem direto da extração de dados (ads ou Curva ABC)</span>
+    <span><span class="dot" style="background:var(--status-warning)"></span><strong>Parcial/estimado</strong> — dado real mas incompleto, amostral, ou com ressalva de metodologia</span>
+    <span><span class="dot" style="background:var(--text-muted)"></span><strong>Pendente/bloqueado</strong> — não calculado; depende de fonte externa (ERP, Ynara, GA4)</span>
+  </div>
+
+  <div class="filter-bar">
+    <div class="grp">
+      <label>Período</label>
+      <div class="preset-row" id="dateButtons">
+        <button type="button" data-days="7">7 dias</button>
+        <button type="button" data-days="30" class="active">30 dias</button>
+        <button type="button" data-days="60">60 dias</button>
+      </div>
+    </div>
+    <div class="grp">
+      <label>Canal</label>
+      <select id="filterCanal">
+        <option value="all">Todos</option>
+        <option value="Google">Google Ads</option>
+        <option value="Meta">Meta Ads</option>
+      </select>
+    </div>
+    <div class="grp">
+      <label>Produto / linha</label>
+      <select id="filterProduto"></select>
+    </div>
+    <div class="grp">
+      <label>Campanha</label>
+      <select id="filterCampanha"></select>
+    </div>
+    <button type="button" class="reset-btn" id="resetFilters">Limpar filtros</button>
+  </div>
+
+  <div class="kpi-row" id="kpiRow"></div>
+
+  <section class="card">
+    <h2>Gasto vs. receita rastreada ao longo do tempo <span class="badge real">real</span></h2>
+    <p class="card-sub">Google Ads + Meta Ads, por dia, no período e recorte selecionados acima. Receita = valor de conversão atribuído pelo pixel/tag de cada plataforma — não é o faturamento total da empresa.</p>
+    <div class="chart-wrap" id="timeSeriesWrap"></div>
+    <div class="chart-legend">
+      <div class="item"><span class="line" style="background:var(--series-1)"></span> Gasto (R$)</div>
+      <div class="item"><span class="line" style="background:var(--series-2)"></span> Receita rastreada (R$)</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 id="roasChartTitle">ROAS por linha de produto <span class="badge real">real</span></h2>
+    <p class="card-sub" id="roasChartSub">
+      <strong>ROAS</strong> (Retorno sobre Investimento em Anúncio) = quanto voltou em venda rastreada pra cada R$1 gasto em anúncio.
+      <strong>ROAS 1,0</strong> = empatou (voltou o que gastou). <strong>Acima de 1,0</strong> = deu retorno (ex: ROAS 3,0 = voltou R$3 pra cada R$1 gasto).
+      <strong>Abaixo de 1,0</strong> = prejuízo relativo (ex: ROAS 0,5 = voltou só R$0,50 pra cada R$1 gasto).
+      Linha pontilhada no gráfico = o ponto de equilíbrio (ROAS 1,0).
+    </p>
+    <div class="chart-wrap" id="roasChartWrap"></div>
+    <p class="card-note">ROAS de painel ≠ margem. Tatame, Shade Lux e vendas fechadas por WhatsApp/telefone tendem a ter conversão real subrastreada pelo pixel — ver ressalvas no rodapé.</p>
+  </section>
+
+  <section class="card">
+    <h2>GA4 — Origem real da receita (Loja Virtual) <span class="badge real">real</span></h2>
+    <p class="card-sub">Últimos 28 dias (06/07–02/08/2026) · Google Analytics 4, propriedade "Loja Cikala Comércio" · 33.083 sessões · <strong>R$142.279,63</strong> de receita rastreada (venda real na loja, não é conversão auto-reportada pela plataforma de anúncio).</p>
+    <div class="status-item">
+      <span class="dot" style="background:var(--status-good)"></span>
+      <span class="title">Tráfego orgânico é o maior motor de receita</span>
+      <span class="desc"><strong>44,0%</strong> de toda a receita rastreada (R$62.546,70) vem de busca orgânica (SEO) — mais que Direct (20,7%) e todas as campanhas pagas somadas. Antes de mover mais verba pra mídia paga, vale considerar reforçar investimento em conteúdo/SEO, que já é o canal mais forte.</span>
+    </div>
+    <div class="status-item">
+      <span class="dot" style="background:var(--status-warning)"></span>
+      <span class="title">Alerta: campanha de remarketing sem receita atribuída</span>
+      <span class="desc">"RMKT - Contatos Whats" teve <strong>2.676 sessões (8,1% do tráfego)</strong> mas <strong>R$0,00 de receita atribuída</strong> no período. Duas hipóteses: (1) a campanha realmente não está convertendo, ou (2) vendas fechadas por WhatsApp não são rastreadas pelo GA4 (mesmo tipo de furo já visto no RD Station com venda por telefone). Confirmar com Ynara/Lobodo antes de decidir cortar essa campanha.</span>
+    </div>
+    <p class="card-note">Fonte: <code>projects/material/ga4-acesso-navegador-2026-08-03.md</code>. Muitas campanhas de mídia paga aparecem só como ID numérico (auto-tagging do Google Ads) — o nome legível exige cruzar com a conta do Google Ads.</p>
+  </section>
+
+  <section class="card">
+    <h2>Detalhe por campanha <span class="badge real">real</span></h2>
+    <p class="card-sub">Uma linha por campanha ativa no recorte selecionado, ordenada por gasto. Use os filtros acima para focar em um canal, produto ou campanha específica.</p>
+    <div class="table-scroll">
+      <table class="data-table" id="campaignTable">
+        <thead>
+          <tr>
+            <th>Campanha</th><th>Canal</th><th>Linha (produto)</th>
+            <th class="num">Gasto</th><th class="num">Receita</th><th class="num">ROAS</th>
+            <th class="num">Cliques</th><th class="num">CPC</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Curva ABC — faturamento por linha de produto <span class="badge real">real</span></h2>
+    <p class="card-sub">AnyMarket, out/2025 a mai/2026 (8 meses, 3.551 SKUs, R$ 19,69 milhões) — <strong>período diferente</strong> do gasto de anúncio acima (últimos 7/30/60 dias). Segmentação corrigida em 02/08/2026: cada linha é um produto real por descrição, não por família de código (CK300, CKP500, CK500 e Shade cobrem produtos diferentes sob o mesmo código).</p>
+    <div class="chart-wrap" id="curvaAbcChartWrap"></div>
+    <details class="expand">
+      <summary>Ver as 54 linhas completas da Curva ABC</summary>
+      <div class="table-scroll" style="margin-top:12px;">
+        <table class="data-table" id="curvaAbcFullTable">
+          <thead><tr><th>Linha de produto</th><th class="num">Faturamento (8m)</th><th class="num">% faturamento</th><th class="num">SKUs</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </details>
+    <p class="card-note">Fonte: <code>projects/Curva ABC - Resumo.md</code> + <code>memory/reference_taxonomia-produtos-curva-abc.md</code>. Soma das 54 linhas ≈ 99,6% do faturamento total (resíduo de arredondamento de 2 casas decimais na fonte, não é faturamento perdido).</p>
+  </section>
+
+  <section class="card">
+    <h2>Cruzamento anúncio × Curva ABC, por produto <span class="badge parcial">parcial</span></h2>
+    <p class="card-sub">Junta as duas fontes por produto. Receita/% vêm da Curva ABC (8 meses); Gasto/Receita/ROAS de anúncio reagem ao período e canal selecionados no filtro acima (produto/campanha específicos são ignorados aqui de propósito, para manter as linhas lado a lado). <strong>Margem líquida resolvida pras 6 de 6 linhas</strong> (03/08) — ver nota abaixo.</p>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Linha (produto real)</th><th class="num">Receita 8m (Curva ABC)</th><th class="num">% faturamento</th>
+            <th class="num">Gasto Ads (período)</th><th class="num">Receita Ads (rastreada)</th><th class="num">ROAS Ads</th><th>Margem líquida (estimada)</th>
+          </tr>
+        </thead>
+        <tbody id="crossRefBody"></tbody>
+      </table>
+    </div>
+    <p class="card-note"><strong>Margem líquida — 6 de 6 linhas calculadas (03/08).</strong> Método: margem bruta real (venda − CMV) calculada direto de vendas reais do ERP, respeitando a estrutura pai/filho de variação (o código "pai" tem valor de custo sem sentido; os filhos individuais, não) e a mesma régua de categorização por palavra de uso já validada na Curva ABC (produto real ≠ família de código — ex: "CK500" aparece até em corda de fixação, que não é a capa em si). Depois descontada taxa de canal (2%–23%, muito variável), imposto real por regime (23,5% CIKALA COMERCIO/Presumido, 12% demais empresas/Simples) e despesa fixa (10,23%) — números confirmados pelo Mario, planilha Maximizador. O valor mostrado é o <strong>cenário mais provável</strong> (Simples + canal marketplace, que domina o volume da amostra) — pode variar de ~melhor a ~pior caso, ver <code>projects/material/margem-real-por-produto-2026-08-03.md</code> pra faixa completa. <strong>CK500 tem a melhor margem líquida do catálogo (~28%), CK300 (carro-chefe) segue saudável até no pior caso (~6%). ⚠️ Capa Térmica está praticamente no zero a zero</strong> — pode virar prejuízo se a venda passar pelo regime Presumido.</p>
+  </section>
+
+  <div class="two-col">
+    <section class="card">
+      <h2>Qualidade de leads — RD Station <span class="badge parcial">parcial / amostral</span></h2>
+      <p class="card-sub">Amostra de 470 negociações (funis "Orçamento Clientes Novos" + "Clientes Inativos"), extração pontual de 02/08/2026 — não é recalculável ao vivo (fonte é tabela já agregada, não dataset bruto por negociação).</p>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead><tr><th>Vendedor</th><th class="num">Total</th><th class="num">Ganhas</th><th class="num">Abertas</th><th class="num">Valor ganho</th></tr></thead>
+          <tbody>
+            <tr><td class="strong">Alexandra Araújo</td><td class="num">199</td><td class="num">113</td><td class="num">86</td><td class="num">R$ 215.636,87</td></tr>
+            <tr><td class="strong">Claudia Oliveira</td><td class="num">81</td><td class="num">33</td><td class="num">48</td><td class="num">R$ 63.441,37</td></tr>
+            <tr><td class="strong">Rafael Ferreira</td><td class="num">90</td><td class="num">67</td><td class="num">23</td><td class="num">R$ 194.349,41</td></tr>
+            <tr><td class="strong">Fernanda</td><td class="num">52</td><td class="num">27</td><td class="num">25</td><td class="num">R$ 65.781,59</td></tr>
+            <tr><td class="strong">Bruna Schmidt</td><td class="num">29</td><td class="num">0</td><td class="num">29</td><td class="num">R$ 0,00</td></tr>
+            <tr><td class="strong">Matheus Ricci</td><td class="num">15</td><td class="num">14</td><td class="num">1</td><td class="num">R$ 20.138,95</td></tr>
+            <tr><td class="strong">Cinthia Raquel</td><td class="num">3</td><td class="num">0</td><td class="num">2</td><td class="num">R$ 0,00</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="card-note">Bruna Schmidt: 29 negociações, todas em aberto, zero ganha — inclui uma <strong>negociação de R$ 213.921,90 lançada duas vezes</strong> pela mesma vendedora (17/07 e 01/07/2026, mesmo produto). Confirmar se é duplicata antes de somar valor em aberto.</p>
+    </section>
+
+    <section class="card">
+      <h2>Origem da negociação (amostra 3.000) <span class="badge parcial">parcial / amostral</span></h2>
+      <p class="card-sub">Campo <code>deal_source</code> do RD, preenchido manualmente pelo vendedor — 86% das negociações não têm origem registrada.</p>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead><tr><th>Origem</th><th class="num">Total</th><th class="num">Ganhas</th><th class="num">Vitória</th><th class="num">Valor ganho</th></tr></thead>
+          <tbody>
+            <tr><td class="strong">(sem origem registrada)</td><td class="num">2.582</td><td class="num">203</td><td class="num">8%</td><td class="num">R$ 406.051</td></tr>
+            <tr><td class="strong">Carteira de Cliente</td><td class="num">122</td><td class="num">95</td><td class="num">78%</td><td class="num">R$ 290.944</td></tr>
+            <tr><td class="strong">Google</td><td class="num">64</td><td class="num">45</td><td class="num">70%</td><td class="num">R$ 124.843</td></tr>
+            <tr><td class="strong">Indicação</td><td class="num">48</td><td class="num">30</td><td class="num">63%</td><td class="num">R$ 97.098</td></tr>
+            <tr><td class="strong">Balcão</td><td class="num">38</td><td class="num">35</td><td class="num">92%</td><td class="num">R$ 43.565</td></tr>
+            <tr><td class="strong">Contato por E-mail</td><td class="num">35</td><td class="num">7</td><td class="num">20%</td><td class="num">R$ 14.584</td></tr>
+            <tr><td class="strong">Mercado Livre</td><td class="num">34</td><td class="num">16</td><td class="num">47%</td><td class="num">R$ 30.114</td></tr>
+            <tr><td class="strong">Redes Sociais</td><td class="num">29</td><td class="num">15</td><td class="num">52%</td><td class="num">R$ 29.220</td></tr>
+            <tr><td class="strong">Contato por Telefone</td><td class="num">28</td><td class="num">17</td><td class="num">61%</td><td class="num">R$ 32.890</td></tr>
+            <tr><td class="strong">Contato pelo Site</td><td class="num">20</td><td class="num">18</td><td class="num">90%</td><td class="num">R$ 31.292</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="card-note">Onde o vendedor preenche a origem, o sinal é bom: "Google" converte 70% (melhor que a média). Isso não é o mesmo ROAS da plataforma de anúncio — é uma segunda fonte, mais perto da venda real fechada no CRM. Correlação dia-a-dia entre campanha e negociação criada ainda não foi fechada (precisa paginação completa de 8.407 negociações).</p>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Status dos 8 itens do relatório — Fabiano, 01/08/2026</h2>
+    <p class="card-sub">Espelha a apresentação de 03/08/2026, atualizada em 06/08/2026 (<code>projects/material/Apresentacao Fabiano 2026-08-03.md</code>) — todos os itens fechados.</p>
+    <div class="status-grid">
+      <div class="status-item"><div class="dot-status">✅</div><div class="title">1. Google Ads</div><div class="desc">Resolvido (06/08) — pagamento regularizado, conta liberada. Histórico 12m: ROAS 5,07.</div></div>
+      <div class="status-item"><div class="dot-status">✅</div><div class="title">2. GA4 / Mensuração</div><div class="desc">Resolvido (06/08) — credencial gerada. Dado real (03/08): 28 dias, R$142.279 de receita rastreada, tráfego orgânico é 44% de toda a receita (maior que todo o pago somado). Ver seção GA4 acima.</div></div>
+      <div class="status-item"><div class="dot-status">🟡</div><div class="title">3. Migração Shopify</div><div class="desc">Em andamento, prazo formal 31/08/2026. Validação da loja com o Fabiano e parecer segue para a Buda Digital.</div></div>
+      <div class="status-item"><div class="dot-status">✅</div><div class="title">4. Qualidade dos leads</div><div class="desc">Concluído (06/08) — RD Station e SURI processados, nenhum dos dois mostra leads fora de foco. SURI (amostra 60 conversas): 55% dentro do foco, 0% fora, resto é menu/transportadora/RH/parceria. Achado real é higiene de CRM (quase nada marcado como "perdida", 1 duplicata de R$213k).</div></div>
+      <div class="status-item"><div class="dot-status">✅</div><div class="title">5. Curva A (margem / concorrência / região)</div><div class="desc">ROAS/gasto por produto real e atualizado (ver seções acima). Margem líquida resolvida pras 6 de 6 linhas: CK500 ~28%, CKP500 ~22%, Tela Shade ~22%, CK300 (carro-chefe) ~17%, Tatame ~12%, Capa Térmica ~1% (risco real de prejuízo). Concorrentes nomeados (Ynara, 06/08): 33 em Piscina/CK500, 38 em Térmica, 44 em Shade. Região por produto (ERP, 06/08): CK300/CKP500/CK500/Shade seguem SP 25-35%/MG 11-16%; Capa Térmica destoa (SP 47,8%).</div></div>
+      <div class="status-item"><div class="dot-status">🟡</div><div class="title">6. Limpeza de SKUs</div><div class="desc">Em andamento com a Ynara — Shopee concluído, ML em mapeamento. Prazo dezembro/2026 (amarrado à separação de estoque entre CNPJs do grupo).</div></div>
+      <div class="status-item"><div class="dot-status">🟡</div><div class="title">7. Blog / SEO</div><div class="desc">Levantamento completo feito — na verdade são <strong>2 blogs, 746 posts</strong> (cikala.blog.br + lojascikala.blogspot.com). GA4 do blog conectado (propriedade "BLOGGER CIKALA") — achada uma SEGUNDA propriedade ("WORDPRESS CIKALA") também ativa rastreando o mesmo blog em paralelo; decisão de organização (não é lixo, as duas têm dado real). Cruzamento post-a-post × conversão ainda não feito.</div></div>
+      <div class="status-item"><div class="dot-status">✅</div><div class="title">8. Formato do relatório</div><div class="desc">Concluído — estrutura responsável / prazo / indicador / resultado esperado / evidência + status, por item, conforme exigido.</div></div>
+    </div>
+  </section>
+
+  <footer class="page-foot">
+    <h3>Metodologia</h3>
+    <p>Dados de anúncio (gasto, receita rastreada, cliques) extraídos dos robôs de leitura Google Ads e Meta Ads em 02/08/2026, nível diário por campanha, 03/06 a 02/08/2026 (61 dias). Curva ABC: AnyMarket, out/2025–mai/2026 (8 meses) — período diferente, não misturar as duas janelas de tempo numa mesma leitura.</p>
+
+    <h3>Correções aplicadas nesta versão (vs. relatório de 02/08)</h3>
+    <ul class="caveat-list">
+      <li>Campanha Google "Caminhão - Lona CK300 / CK400" estava classificada como produto "Piscina CK300" na extração bruta — reclassificada para "Outros/Geral" (é lona para caminhão, não capa de piscina; mesmo código CK300, produto diferente, mesma armadilha já documentada na Curva ABC).</li>
+      <li>Campanha Google "Capa Piscina - Térmica" estava classificada como "Piscina CK300" na extração bruta — reclassificada para "Capa Térmica". Isso corrige o relatório de 02/08, que dizia não ter encontrado campanha própria de capa térmica no Google — ela existe, só estava mal rotulada.</li>
+    </ul>
+
+    <h3>Divergência de dado — RESOLVIDA (03/08/2026)</h3>
+    <p>A extração diária "por produto" (arquivo <code>ads-diario-60d-2026-08-02.json</code>) estava <strong>subcontando o Google Ads em ~60%</strong> (R$ 9.966 vs. R$ 25.140 de gasto real) — não era diferença de metodologia, era bug real no agrupamento por produto: várias campanhas do Google não caíram em nenhum balde de produto e foram perdidas silenciosamente. O Meta batia certinho entre os dois arquivos (~1% de diferença). Este painel sempre usou a extração <strong>por campanha</strong> (a correta e completa) como fonte única — os números aqui não precisaram de correção. O arquivo "por produto" foi corrigido e salvo em <code>ads-diario-60d-2026-08-02-CORRIGIDO.json</code>; o antigo (com bug) foi mantido só como histórico. <strong>Atenção:</strong> o texto do relatório (<code>Apresentacao Fabiano 2026-08-03.md</code>, seção Curva A) citava números tirados do arquivo com bug — foram corrigidos nesta mesma rodada.</p>
+
+    <h3>O que ainda está pendente (não fabricado neste painel)</h3>
+    <ul class="caveat-list">
+      <li><strong>Margem líquida de CK300 (Capa de Piscina real) e CK500 (Segurança)</strong> — a categorização por texto do item de venda não separa essas duas linhas com confiança (mesma armadilha de família-de-código da Curva ABC); as outras 4 linhas já têm margem líquida estimada real.</li>
+      <li><strong>Concorrentes nomeados por produto</strong> — pedido feito à Ynara (quebra por linha) e ao Neto (via cálculo de market share dele), ambos aguardando resposta.</li>
+      <li><strong>Vendas por região, por produto</strong> — só existe o agregado da empresa (SP ~60%, MG ~12%); recorte por produto não foi feito.</li>
+      <li><strong>SURI (WhatsApp/IA conversacional)</strong> — não processado nesta rodada; depende de autorização explícita do Mario (envolve ler conteúdo de conversa, PII).</li>
+      <li><strong>GA4 — origem de tráfego (Google/Instagram/blog/direto)</strong>: RESOLVIDO nesta rodada (ver seção "GA4 — Origem real da receita" acima). Falta ainda: cruzamento post-a-post do blog × conversão, e resolver o refresh token de API pra automatizar (hoje o acesso é manual via navegador).</li>
+    </ul>
+
+    <h3>Fontes</h3>
+    <ul class="caveat-list">
+      <li><code>projects/material/ads-diario-por-campanha-60d-2026-08-02.json</code> — gasto/receita/cliques diários por campanha (Google + Meta)</li>
+      <li><code>projects/Curva ABC - Resumo.md</code> + <code>memory/reference_taxonomia-produtos-curva-abc.md</code> — faturamento por linha real de produto</li>
+      <li><code>projects/material/panorama-leads-rd-station-ago2026.md</code> e <code>conexao-campanha-lead-conversao-ago2026.md</code> — RD Station</li>
+      <li><code>projects/material/curva-a-margem-concorrencia-regiao-ago2026.md</code> — gaps de margem/concorrência/região</li>
+      <li><code>projects/Relatorio Prioridades Fabiano Ago2026.md</code> e <code>projects/material/Apresentacao Fabiano 2026-08-03.md</code> — status dos 8 itens</li>
+    </ul>
+    <p style="margin-top:16px;">Gerado como material de apoio interno — Cikala. Não substitui o relatório formal enviado ao Fabiano; é a versão navegável/filtrável do mesmo material.</p>
+  </footer>
+
+</div>
+</div>
+<script>
+'use strict';
+var CAMPAIGN_DATA = [["2026-06-10","Google","Institucional - Geral","Outros/Geral",0.14,0,3],["2026-06-11","Google","Institucional - Geral","Outros/Geral",0.25,0,5],["2026-06-10","Google","Lona para eventos","Outros/Geral",23.5,0,3],["2026-07-01","Google","Geomembrana - Pesquisa","Outros/Geral",1.51,0,1],["2026-07-03","Google","Geomembrana - Pesquisa","Outros/Geral",18.7,0,7],["2026-07-05","Google","Geomembrana - Pesquisa","Outros/Geral",2.54,0,1],["2026-07-06","Google","Geomembrana - Pesquisa","Outros/Geral",28.02,0,8],["2026-07-07","Google","Geomembrana - Pesquisa","Outros/Geral",31.44,13.3,7],["2026-07-08","Google","Geomembrana - Pesquisa","Outros/Geral",24.31,0,4],["2026-07-09","Google","Geomembrana - Pesquisa","Outros/Geral",11.45,0,4],["2026-07-10","Google","Geomembrana - Pesquisa","Outros/Geral",34.24,0,5],["2026-07-11","Google","Geomembrana - Pesquisa","Outros/Geral",9.67,0,2],["2026-07-13","Google","Geomembrana - Pesquisa","Outros/Geral",34.96,0,11],["2026-07-14","Google","Geomembrana - Pesquisa","Outros/Geral",57.47,328.66,14],["2026-07-15","Google","Geomembrana - Pesquisa","Outros/Geral",17.45,2537.52,4],["2026-07-16","Google","Geomembrana - Pesquisa","Outros/Geral",46.88,0,8],["2026-07-17","Google","Geomembrana - Pesquisa","Outros/Geral",15.68,0,7],["2026-07-18","Google","Geomembrana - Pesquisa","Outros/Geral",2.04,0,1],["2026-07-19","Google","Geomembrana - Pesquisa","Outros/Geral",3.24,0,2],["2026-07-20","Google","Geomembrana - Pesquisa","Outros/Geral",16.28,0,6],["2026-07-21","Google","Geomembrana - Pesquisa","Outros/Geral",21.33,0,8],["2026-07-22","Google","Geomembrana - Pesquisa","Outros/Geral",76.64,0,21],["2026-07-23","Google","Geomembrana - Pesquisa","Outros/Geral",47.39,0,10],["2026-07-24","Google","Geomembrana - Pesquisa","Outros/Geral",44.91,0,14],["2026-07-25","Google","Geomembrana - Pesquisa","Outros/Geral",3.93,0,1],["2026-07-01","Google","Coberturas em Geral - Pesquisa","Outros/Geral",78.3,0,22],["2026-07-02","Google","Coberturas em Geral - Pesquisa","Outros/Geral",140.17,0,35],["2026-07-03","Google","Coberturas em Geral - Pesquisa","Outros/Geral",107.08,150,27],["2026-07-04","Google","Coberturas em Geral - Pesquisa","Outros/Geral",33.36,0,10],["2026-07-05","Google","Coberturas em Geral - Pesquisa","Outros/Geral",33.72,1402.9,9],["2026-07-06","Google","Coberturas em Geral - Pesquisa","Outros/Geral",199.93,0,49],["2026-07-07","Google","Coberturas em Geral - Pesquisa","Outros/Geral",185.45,0,44],["2026-07-08","Google","Coberturas em Geral - Pesquisa","Outros/Geral",144.35,0,33],["2026-07-09","Google","Coberturas em Geral - Pesquisa","Outros/Geral",140.19,0,18],["2026-07-10","Google","Coberturas em Geral - Pesquisa","Outros/Geral",120.47,1935.03,27],["2026-07-12","Google","Coberturas em Geral - Pesquisa","Outros/Geral",63.14,0,13],["2026-07-13","Google","Coberturas em Geral - Pesquisa","Outros/Geral",86.86,0,21],["2026-07-14","Google","Coberturas em Geral - Pesquisa","Outros/Geral",70.78,0,16],["2026-07-15","Google","Coberturas em Geral - Pesquisa","Outros/Geral",82.05,0,20],["2026-07-16","Google","Coberturas em Geral - Pesquisa","Outros/Geral",68.36,0,21],["2026-07-17","Google","Coberturas em Geral - Pesquisa","Outros/Geral",50.94,0,20],["2026-07-18","Google","Coberturas em Geral - Pesquisa","Outros/Geral",15.37,0,5],["2026-07-19","Google","Coberturas em Geral - Pesquisa","Outros/Geral",111.02,0,22],["2026-07-20","Google","Coberturas em Geral - Pesquisa","Outros/Geral",111.85,0,25],["2026-07-21","Google","Coberturas em Geral - Pesquisa","Outros/Geral",69.13,0,19],["2026-07-22","Google","Coberturas em Geral - Pesquisa","Outros/Geral",64.98,171.02,30],["2026-07-23","Google","Coberturas em Geral - Pesquisa","Outros/Geral",74.61,0,22],["2026-07-24","Google","Coberturas em Geral - Pesquisa","Outros/Geral",67.09,0,21],["2026-07-25","Google","Coberturas em Geral - Pesquisa","Outros/Geral",55.15,0,14],["2026-07-26","Google","Coberturas em Geral - Pesquisa","Outros/Geral",85.9,0,18],["2026-07-27","Google","Coberturas em Geral - Pesquisa","Outros/Geral",16.28,0,4],["2026-06-11","Google","Toldeiros - Pesquisa","Outros/Geral",10.04,0,6],["2026-06-12","Google","Toldeiros - Pesquisa","Outros/Geral",4.42,0,2],["2026-07-01","Google","Toldeiros - Pesquisa","Outros/Geral",8.1,0,4],["2026-07-02","Google","Toldeiros - Pesquisa","Outros/Geral",7.88,0,4],["2026-07-03","Google","Toldeiros - Pesquisa","Outros/Geral",12.41,0,8],["2026-07-04","Google","Toldeiros - Pesquisa","Outros/Geral",7.21,0,3],["2026-07-06","Google","Toldeiros - Pesquisa","Outros/Geral",7.13,0,5],["2026-07-07","Google","Toldeiros - Pesquisa","Outros/Geral",18.74,0,8],["2026-07-08","Google","Toldeiros - Pesquisa","Outros/Geral",8.62,0,3],["2026-07-09","Google","Toldeiros - Pesquisa","Outros/Geral",4.11,0,4],["2026-07-10","Google","Toldeiros - Pesquisa","Outros/Geral",3.09,0,1],["2026-07-11","Google","Toldeiros - Pesquisa","Outros/Geral",2.87,0,2],["2026-07-12","Google","Toldeiros - Pesquisa","Outros/Geral",14.24,0,3],["2026-07-13","Google","Toldeiros - Pesquisa","Outros/Geral",13.31,75.77,7],["2026-07-14","Google","Toldeiros - Pesquisa","Outros/Geral",4,0,3],["2026-07-15","Google","Toldeiros - Pesquisa","Outros/Geral",6.58,0,2],["2026-07-16","Google","Toldeiros - Pesquisa","Outros/Geral",5.28,0,2],["2026-07-17","Google","Toldeiros - Pesquisa","Outros/Geral",0.66,0,1],["2026-07-18","Google","Toldeiros - Pesquisa","Outros/Geral",1.73,0,1],["2026-07-20","Google","Toldeiros - Pesquisa","Outros/Geral",9.58,0,2],["2026-07-21","Google","Toldeiros - Pesquisa","Outros/Geral",3.76,0,4],["2026-07-22","Google","Toldeiros - Pesquisa","Outros/Geral",2.64,0,2],["2026-07-23","Google","Toldeiros - Pesquisa","Outros/Geral",1.84,0,3],["2026-07-24","Google","Toldeiros - Pesquisa","Outros/Geral",6.25,0,5],["2026-07-25","Google","Toldeiros - Pesquisa","Outros/Geral",0.87,0,1],["2026-06-10","Google","Concorrentes - Geral","Outros/Geral",20.62,150.69,3],["2026-06-11","Google","Concorrentes - Geral","Outros/Geral",9.73,0,3],["2026-06-10","Google","Caminhão - Max","Outros/Geral",7.26,0,78],["2026-06-11","Google","Caminhão - Max","Outros/Geral",0.2,0,3],["2026-06-10","Google","Geomembrana - Max","Outros/Geral",0,0,0],["2026-07-01","Google","Institucional - Max","Outros/Geral",18.59,0,3],["2026-07-02","Google","Institucional - Max","Outros/Geral",26.4,0,8],["2026-07-03","Google","Institucional - Max","Outros/Geral",87.45,0,43],["2026-07-04","Google","Institucional - Max","Outros/Geral",2.49,0,36],["2026-07-05","Google","Institucional - Max","Outros/Geral",7.77,0,72],["2026-07-06","Google","Institucional - Max","Outros/Geral",0.92,0,3],["2026-07-07","Google","Institucional - Max","Outros/Geral",47.39,464.26,17],["2026-07-08","Google","Institucional - Max","Outros/Geral",77.34,159.88,31],["2026-07-09","Google","Institucional - Max","Outros/Geral",20.39,437.44,17],["2026-07-10","Google","Institucional - Max","Outros/Geral",59.73,0,12],["2026-07-11","Google","Institucional - Max","Outros/Geral",32.92,0,12],["2026-07-12","Google","Institucional - Max","Outros/Geral",25.38,0,11],["2026-07-13","Google","Institucional - Max","Outros/Geral",9.92,138,11],["2026-07-14","Google","Institucional - Max","Outros/Geral",36.56,0,17],["2026-07-15","Google","Institucional - Max","Outros/Geral",57.14,0,23],["2026-07-16","Google","Institucional - Max","Outros/Geral",100,1637.54,12],["2026-07-17","Google","Institucional - Max","Outros/Geral",53.72,0,18],["2026-07-18","Google","Institucional - Max","Outros/Geral",0.77,0,8],["2026-07-19","Google","Institucional - Max","Outros/Geral",14.66,0,4],["2026-07-20","Google","Institucional - Max","Outros/Geral",9.97,0,10],["2026-07-21","Google","Institucional - Max","Outros/Geral",97.14,0,22],["2026-07-22","Google","Institucional - Max","Outros/Geral",24.85,0,23],["2026-07-23","Google","Institucional - Max","Outros/Geral",46.98,0,22],["2026-07-24","Google","Institucional - Max","Outros/Geral",76.1,0,11],["2026-07-25","Google","Institucional - Max","Outros/Geral",32.24,0,6],["2026-07-26","Google","Institucional - Max","Outros/Geral",31.04,2158.57,9],["2026-07-27","Google","Institucional - Max","Outros/Geral",15.4,167.3,9],["2026-07-01","Google","Capa para Móveis - Max","Outros/Geral",0.1,0,4],["2026-07-02","Google","Capa para Móveis - Max","Outros/Geral",0.47,0,0],["2026-07-03","Google","Capa para Móveis - Max","Outros/Geral",1.43,0,4],["2026-07-04","Google","Capa para Móveis - Max","Outros/Geral",3.07,0,28],["2026-07-05","Google","Capa para Móveis - Max","Outros/Geral",4.01,0,21],["2026-07-06","Google","Capa para Móveis - Max","Outros/Geral",0.21,0,0],["2026-07-07","Google","Capa para Móveis - Max","Outros/Geral",0.05,0,0],["2026-07-08","Google","Capa para Móveis - Max","Outros/Geral",0.73,0,1],["2026-07-09","Google","Capa para Móveis - Max","Outros/Geral",0.3,0,1],["2026-07-10","Google","Capa para Móveis - Max","Outros/Geral",0.73,0,0],["2026-07-11","Google","Capa para Móveis - Max","Outros/Geral",1.23,0,1],["2026-07-12","Google","Capa para Móveis - Max","Outros/Geral",0.05,0,0],["2026-07-13","Google","Capa para Móveis - Max","Outros/Geral",0.03,0,0],["2026-07-14","Google","Capa para Móveis - Max","Outros/Geral",0.01,0,0],["2026-07-15","Google","Capa para Móveis - Max","Outros/Geral",0.01,0,0],["2026-07-16","Google","Capa para Móveis - Max","Outros/Geral",0.09,0,0],["2026-07-17","Google","Capa para Móveis - Max","Outros/Geral",0.01,0,0],["2026-07-18","Google","Capa para Móveis - Max","Outros/Geral",0.02,0,0],["2026-07-19","Google","Capa para Móveis - Max","Outros/Geral",0.02,0,0],["2026-07-20","Google","Capa para Móveis - Max","Outros/Geral",0.01,0,0],["2026-07-21","Google","Capa para Móveis - Max","Outros/Geral",0.11,0,1],["2026-07-22","Google","Capa para Móveis - Max","Outros/Geral",0.09,0,0],["2026-07-23","Google","Capa para Móveis - Max","Outros/Geral",0.06,0,0],["2026-07-24","Google","Capa para Móveis - Max","Outros/Geral",0.03,0,0],["2026-07-25","Google","Capa para Móveis - Max","Outros/Geral",0.09,0,0],["2026-07-26","Google","Capa para Móveis - Max","Outros/Geral",0.09,0,0],["2026-07-05","Google","RMKT - Contatos Whats","Outros/Geral",99.57,0,296],["2026-07-06","Google","RMKT - Contatos Whats","Outros/Geral",98.27,0,180],["2026-07-07","Google","RMKT - Contatos Whats","Outros/Geral",100.19,0,228],["2026-07-08","Google","RMKT - Contatos Whats","Outros/Geral",94.3,0,243],["2026-07-09","Google","RMKT - Contatos Whats","Outros/Geral",58.33,0,147],["2026-07-10","Google","RMKT - Contatos Whats","Outros/Geral",50.05,0,105],["2026-07-11","Google","RMKT - Contatos Whats","Outros/Geral",50.54,0,225],["2026-07-12","Google","RMKT - Contatos Whats","Outros/Geral",51.71,0,128],["2026-07-13","Google","RMKT - Contatos Whats","Outros/Geral",48.32,0,162],["2026-07-14","Google","RMKT - Contatos Whats","Outros/Geral",49.06,0,136],["2026-07-15","Google","RMKT - Contatos Whats","Outros/Geral",50.19,0,82],["2026-07-16","Google","RMKT - Contatos Whats","Outros/Geral",48.38,0,51],["2026-07-17","Google","RMKT - Contatos Whats","Outros/Geral",49.66,0,126],["2026-07-18","Google","RMKT - Contatos Whats","Outros/Geral",52.25,0,179],["2026-07-19","Google","RMKT - Contatos Whats","Outros/Geral",50.43,0,159],["2026-07-20","Google","RMKT - Contatos Whats","Outros/Geral",61.81,0,147],["2026-07-21","Google","RMKT - Contatos Whats","Outros/Geral",50.49,0,258],["2026-07-22","Google","RMKT - Contatos Whats","Outros/Geral",48.65,0,235],["2026-07-23","Google","RMKT - Contatos Whats","Outros/Geral",47.32,0,289],["2026-07-24","Google","RMKT - Contatos Whats","Outros/Geral",45.51,0,65],["2026-07-25","Google","RMKT - Contatos Whats","Outros/Geral",47.64,0,292],["2026-07-26","Google","RMKT - Contatos Whats","Outros/Geral",52.13,0,144],["2026-07-27","Google","RMKT - Contatos Whats","Outros/Geral",18.61,0,45],["2026-07-01","Google","Conheça Nossa Loja Física","Outros/Geral",56.12,0,10],["2026-07-02","Google","Conheça Nossa Loja Física","Outros/Geral",64.25,634.96,12],["2026-07-03","Google","Conheça Nossa Loja Física","Outros/Geral",49.45,487.62,11],["2026-07-04","Google","Conheça Nossa Loja Física","Outros/Geral",59.23,0,11],["2026-07-06","Google","Conheça Nossa Loja Física","Outros/Geral",69.27,0,14],["2026-07-07","Google","Conheça Nossa Loja Física","Outros/Geral",70.69,0,13],["2026-07-08","Google","Conheça Nossa Loja Física","Outros/Geral",55.17,0,13],["2026-07-09","Google","Conheça Nossa Loja Física","Outros/Geral",58.97,0,14],["2026-07-10","Google","Conheça Nossa Loja Física","Outros/Geral",54.78,0,19],["2026-07-11","Google","Conheça Nossa Loja Física","Outros/Geral",23.24,0,6],["2026-07-13","Google","Conheça Nossa Loja Física","Outros/Geral",67.26,0,12],["2026-07-14","Google","Conheça Nossa Loja Física","Outros/Geral",52.95,0,12],["2026-07-15","Google","Conheça Nossa Loja Física","Outros/Geral",22.69,0,4],["2026-07-01","Google","RMKT - Carrinho","Outros/Geral",18.17,0,4],["2026-07-02","Google","RMKT - Carrinho","Outros/Geral",63.79,0,24],["2026-07-03","Google","RMKT - Carrinho","Outros/Geral",31.82,2030.57,22],["2026-07-04","Google","RMKT - Carrinho","Outros/Geral",0,0,0],["2026-07-06","Google","RMKT - Carrinho","Outros/Geral",100.01,0,29],["2026-07-07","Google","RMKT - Carrinho","Outros/Geral",55.73,0,33],["2026-07-08","Google","RMKT - Carrinho","Outros/Geral",99.5,0,37],["2026-07-09","Google","RMKT - Carrinho","Outros/Geral",53.62,0,28],["2026-07-10","Google","RMKT - Carrinho","Outros/Geral",91.88,0,37],["2026-07-11","Google","RMKT - Carrinho","Outros/Geral",7.04,0,4],["2026-07-13","Google","RMKT - Carrinho","Outros/Geral",99.99,0,47],["2026-07-14","Google","RMKT - Carrinho","Outros/Geral",36.43,415.15,20],["2026-07-15","Google","RMKT - Carrinho","Outros/Geral",53.21,0,31],["2026-07-16","Google","RMKT - Carrinho","Outros/Geral",98.61,0,47],["2026-07-17","Google","RMKT - Carrinho","Outros/Geral",45.69,110.34,25],["2026-07-18","Google","RMKT - Carrinho","Outros/Geral",28.38,0,7],["2026-07-20","Google","RMKT - Carrinho","Outros/Geral",82.83,1176.91,56],["2026-07-21","Google","RMKT - Carrinho","Outros/Geral",42.15,679.29,43],["2026-07-22","Google","RMKT - Carrinho","Outros/Geral",77.85,338.77,35],["2026-07-23","Google","RMKT - Carrinho","Outros/Geral",32.46,0,23],["2026-07-24","Google","RMKT - Carrinho","Outros/Geral",71.34,0,31],["2026-07-25","Google","RMKT - Carrinho","Outros/Geral",7.96,0,6],["2026-07-27","Google","RMKT - Carrinho","Outros/Geral",44.19,1038.67,15],["2026-07-01","Google","Capa Piscina - CK300","Piscina CK300",32.47,0,6],["2026-07-02","Google","Capa Piscina - CK300","Piscina CK300",47.7,0,5],["2026-07-03","Google","Capa Piscina - CK300","Piscina CK300",11.46,0,5],["2026-07-04","Google","Capa Piscina - CK300","Piscina CK300",42.08,0,3],["2026-07-05","Google","Capa Piscina - CK300","Piscina CK300",17.49,0,2],["2026-07-06","Google","Capa Piscina - CK300","Piscina CK300",46.64,0,11],["2026-07-07","Google","Capa Piscina - CK300","Piscina CK300",41.74,0,6],["2026-07-08","Google","Capa Piscina - CK300","Piscina CK300",5.86,0,5],["2026-07-09","Google","Capa Piscina - CK300","Piscina CK300",58.02,0,8],["2026-07-10","Google","Capa Piscina - CK300","Piscina CK300",25.47,0,8],["2026-07-11","Google","Capa Piscina - CK300","Piscina CK300",10.19,0,3],["2026-07-12","Google","Capa Piscina - CK300","Piscina CK300",8.14,0,2],["2026-07-13","Google","Capa Piscina - CK300","Piscina CK300",105.65,0,17],["2026-07-14","Google","Capa Piscina - CK300","Piscina CK300",76.34,426.1,15],["2026-07-15","Google","Capa Piscina - CK300","Piscina CK300",19.98,0,9],["2026-07-16","Google","Capa Piscina - CK300","Piscina CK300",30.12,0,10],["2026-07-17","Google","Capa Piscina - CK300","Piscina CK300",11.9,0,2],["2026-07-18","Google","Capa Piscina - CK300","Piscina CK300",26.63,0,5],["2026-07-19","Google","Capa Piscina - CK300","Piscina CK300",22.58,0,3],["2026-07-20","Google","Capa Piscina - CK300","Piscina CK300",85.96,0,17],["2026-07-21","Google","Capa Piscina - CK300","Piscina CK300",36.55,0,11],["2026-07-22","Google","Capa Piscina - CK300","Piscina CK300",81.46,427.29,24],["2026-07-23","Google","Capa Piscina - CK300","Piscina CK300",16.78,0,7],["2026-07-24","Google","Capa Piscina - CK300","Piscina CK300",36.96,0,8],["2026-07-25","Google","Capa Piscina - CK300","Piscina CK300",11.88,0,2],["2026-07-26","Google","Capa Piscina - CK300","Piscina CK300",13.47,0,3],["2026-07-29","Google","Capa Piscina - CK300","Piscina CK300",42.2,0,13],["2026-07-30","Google","Capa Piscina - CK300","Piscina CK300",58.2,0,11],["2026-07-31","Google","Capa Piscina - CK300","Piscina CK300",31.67,227.25,10],["2026-08-02","Google","Capa Piscina - CK300","Piscina CK300",20.1,90.89,6],["2026-08-03","Google","Capa Piscina - CK300","Piscina CK300",97.05,0,21],["2026-07-02","Google","Capa Piscina - CK500","CK500 (Segurança)",21.25,0,3],["2026-07-03","Google","Capa Piscina - CK500","CK500 (Segurança)",53.09,0,5],["2026-07-04","Google","Capa Piscina - CK500","CK500 (Segurança)",62.22,0,5],["2026-07-05","Google","Capa Piscina - CK500","CK500 (Segurança)",32.35,0,2],["2026-07-06","Google","Capa Piscina - CK500","CK500 (Segurança)",18.49,0,4],["2026-07-07","Google","Capa Piscina - CK500","CK500 (Segurança)",111.99,0,18],["2026-07-08","Google","Capa Piscina - CK500","CK500 (Segurança)",74.13,0,13],["2026-07-09","Google","Capa Piscina - CK500","CK500 (Segurança)",139.74,437.44,24],["2026-07-10","Google","Capa Piscina - CK500","CK500 (Segurança)",149.99,0,22],["2026-07-11","Google","Capa Piscina - CK500","CK500 (Segurança)",9.9,0,5],["2026-07-12","Google","Capa Piscina - CK500","CK500 (Segurança)",16.71,0,3],["2026-07-13","Google","Capa Piscina - CK500","CK500 (Segurança)",113.39,0,10],["2026-07-14","Google","Capa Piscina - CK500","CK500 (Segurança)",76.89,335.92,12],["2026-07-15","Google","Capa Piscina - CK500","CK500 (Segurança)",55.49,0,8],["2026-07-16","Google","Capa Piscina - CK500","CK500 (Segurança)",71.95,0,15],["2026-07-17","Google","Capa Piscina - CK500","CK500 (Segurança)",85.68,0,9],["2026-07-18","Google","Capa Piscina - CK500","CK500 (Segurança)",11.75,0,3],["2026-07-19","Google","Capa Piscina - CK500","CK500 (Segurança)",32.95,0,5],["2026-07-20","Google","Capa Piscina - CK500","CK500 (Segurança)",148.41,597.31,15],["2026-07-21","Google","Capa Piscina - CK500","CK500 (Segurança)",97.72,0,16],["2026-07-22","Google","Capa Piscina - CK500","CK500 (Segurança)",68.41,0,18],["2026-07-23","Google","Capa Piscina - CK500","CK500 (Segurança)",29.06,0,8],["2026-07-24","Google","Capa Piscina - CK500","CK500 (Segurança)",39.55,0,13],["2026-07-25","Google","Capa Piscina - CK500","CK500 (Segurança)",23.24,0,5],["2026-07-26","Google","Capa Piscina - CK500","CK500 (Segurança)",5.88,0,1],["2026-07-27","Google","Capa Piscina - CK500","CK500 (Segurança)",16,0,4],["2026-07-29","Google","Capa Piscina - CK500","CK500 (Segurança)",45.31,0,9],["2026-07-30","Google","Capa Piscina - CK500","CK500 (Segurança)",139.96,0,18],["2026-07-31","Google","Capa Piscina - CK500","CK500 (Segurança)",58.57,0,16],["2026-08-01","Google","Capa Piscina - CK500","CK500 (Segurança)",87.52,0,12],["2026-08-02","Google","Capa Piscina - CK500","CK500 (Segurança)",107.18,90.89,11],["2026-08-03","Google","Capa Piscina - CK500","CK500 (Segurança)",75.62,0,12],["2026-07-01","Google","Localização - Loja Física CIKALA","Outros/Geral",53.05,0,17],["2026-07-02","Google","Localização - Loja Física CIKALA","Outros/Geral",54.24,0,9],["2026-07-03","Google","Localização - Loja Física CIKALA","Outros/Geral",51.12,0,17],["2026-07-04","Google","Localização - Loja Física CIKALA","Outros/Geral",21.51,0,5],["2026-07-06","Google","Localização - Loja Física CIKALA","Outros/Geral",75.99,0,13],["2026-07-07","Google","Localização - Loja Física CIKALA","Outros/Geral",62.69,0,9],["2026-07-08","Google","Localização - Loja Física CIKALA","Outros/Geral",44.72,0,9],["2026-07-09","Google","Localização - Loja Física CIKALA","Outros/Geral",14.04,0,11],["2026-07-10","Google","Localização - Loja Física CIKALA","Outros/Geral",108.99,0,32],["2026-07-11","Google","Localização - Loja Física CIKALA","Outros/Geral",57.84,0,14],["2026-07-13","Google","Localização - Loja Física CIKALA","Outros/Geral",86.78,0,26],["2026-07-14","Google","Localização - Loja Física CIKALA","Outros/Geral",74.36,0,20],["2026-07-15","Google","Localização - Loja Física CIKALA","Outros/Geral",10.26,0,1],["2026-07-01","Google","Capa Piscina - Térmica","Capa Térmica",111.81,0,12],["2026-07-02","Google","Capa Piscina - Térmica","Capa Térmica",86.89,0,13],["2026-07-03","Google","Capa Piscina - Térmica","Capa Térmica",101.3,0,12],["2026-07-04","Google","Capa Piscina - Térmica","Capa Térmica",93.7,0,10],["2026-07-05","Google","Capa Piscina - Térmica","Capa Térmica",83.17,0,6],["2026-07-06","Google","Capa Piscina - Térmica","Capa Térmica",136.78,674.5,16],["2026-07-07","Google","Capa Piscina - Térmica","Capa Térmica",122.69,0,16],["2026-07-08","Google","Capa Piscina - Térmica","Capa Térmica",94.44,0,11],["2026-07-09","Google","Capa Piscina - Térmica","Capa Térmica",9.7,0,3],["2026-07-10","Google","Capa Piscina - Térmica","Capa Térmica",79.13,0,15],["2026-07-11","Google","Capa Piscina - Térmica","Capa Térmica",73.11,0,11],["2026-07-12","Google","Capa Piscina - Térmica","Capa Térmica",40.41,0,4],["2026-07-13","Google","Capa Piscina - Térmica","Capa Térmica",200,0,21],["2026-07-14","Google","Capa Piscina - Térmica","Capa Térmica",85.42,0,10],["2026-07-15","Google","Capa Piscina - Térmica","Capa Térmica",84.98,1325.04,10],["2026-07-16","Google","Capa Piscina - Térmica","Capa Térmica",73.92,0,9],["2026-07-17","Google","Capa Piscina - Térmica","Capa Térmica",72.91,671.94,12],["2026-07-18","Google","Capa Piscina - Térmica","Capa Térmica",71.92,0,8],["2026-07-19","Google","Capa Piscina - Térmica","Capa Térmica",121.65,0,11],["2026-07-20","Google","Capa Piscina - Térmica","Capa Térmica",73.8,0,19],["2026-07-21","Google","Capa Piscina - Térmica","Capa Térmica",127.34,422.89,14],["2026-07-22","Google","Capa Piscina - Térmica","Capa Térmica",81.58,0,10],["2026-07-24","Google","Capa Piscina - Térmica","Capa Térmica",122.67,0,11],["2026-07-25","Google","Capa Piscina - Térmica","Capa Térmica",67.09,0,13],["2026-07-26","Google","Capa Piscina - Térmica","Capa Térmica",59.86,0,8],["2026-07-27","Google","Capa Piscina - Térmica","Capa Térmica",37.71,0,6],["2026-07-02","Google","Capa Piscina - Geral","Piscina CK300",8.89,0,4],["2026-07-03","Google","Capa Piscina - Geral","Piscina CK300",49.74,0,18],["2026-07-04","Google","Capa Piscina - Geral","Piscina CK300",52.58,191.12,18],["2026-07-05","Google","Capa Piscina - Geral","Piscina CK300",60.05,0,17],["2026-07-06","Google","Capa Piscina - Geral","Piscina CK300",195.45,0,63],["2026-07-07","Google","Capa Piscina - Geral","Piscina CK300",200.72,0,20],["2026-07-08","Google","Capa Piscina - Geral","Piscina CK300",135.02,0,33],["2026-07-09","Google","Capa Piscina - Geral","Piscina CK300",66.34,0,39],["2026-07-10","Google","Capa Piscina - Geral","Piscina CK300",135.32,0,42],["2026-07-11","Google","Capa Piscina - Geral","Piscina CK300",55.95,646.52,22],["2026-07-12","Google","Capa Piscina - Geral","Piscina CK300",9.31,0,4],["2026-07-13","Google","Capa Piscina - Geral","Piscina CK300",58.99,75.77,19],["2026-07-14","Google","Capa Piscina - Geral","Piscina CK300",32.77,0,17],["2026-07-15","Google","Capa Piscina - Geral","Piscina CK300",93.04,0,17],["2026-07-16","Google","Capa Piscina - Geral","Piscina CK300",16.98,0,11],["2026-07-17","Google","Capa Piscina - Geral","Piscina CK300",28.93,0,10],["2026-07-18","Google","Capa Piscina - Geral","Piscina CK300",45.3,0,4],["2026-07-19","Google","Capa Piscina - Geral","Piscina CK300",8.26,0,4],["2026-07-20","Google","Capa Piscina - Geral","Piscina CK300",100.37,415.15,23],["2026-07-21","Google","Capa Piscina - Geral","Piscina CK300",84.76,0,14],["2026-07-22","Google","Capa Piscina - Geral","Piscina CK300",63.47,0,21],["2026-07-23","Google","Capa Piscina - Geral","Piscina CK300",38.36,0,14],["2026-07-24","Google","Capa Piscina - Geral","Piscina CK300",26.34,0,13],["2026-07-25","Google","Capa Piscina - Geral","Piscina CK300",27.15,0,3],["2026-07-26","Google","Capa Piscina - Geral","Piscina CK300",22.88,0,6],["2026-07-27","Google","Capa Piscina - Geral","Piscina CK300",5.01,0,3],["2026-07-29","Google","Capa Piscina - Geral","Piscina CK300",25.39,0,1],["2026-07-30","Google","Capa Piscina - Geral","Piscina CK300",31.73,53.74,16],["2026-07-31","Google","Capa Piscina - Geral","Piscina CK300",104.94,0,37],["2026-08-01","Google","Capa Piscina - Geral","Piscina CK300",6.7,0,8],["2026-08-02","Google","Capa Piscina - Geral","Piscina CK300",23.56,0,6],["2026-08-03","Google","Capa Piscina - Geral","Piscina CK300",119.99,0,29],["2026-06-12","Google","Tela Sombreamento - Shade","Tela Shade",14.49,0,1],["2026-06-13","Google","Tela Sombreamento - Shade","Tela Shade",57.57,0,9],["2026-06-14","Google","Tela Sombreamento - Shade","Tela Shade",13.25,0,4],["2026-06-15","Google","Tela Sombreamento - Shade","Tela Shade",74.65,533.2,20],["2026-06-16","Google","Tela Sombreamento - Shade","Tela Shade",72.78,0,10],["2026-07-01","Google","Tela Sombreamento - Shade","Tela Shade",14.28,0,6],["2026-07-02","Google","Tela Sombreamento - Shade","Tela Shade",80.86,0,20],["2026-07-03","Google","Tela Sombreamento - Shade","Tela Shade",78.54,0,16],["2026-07-04","Google","Tela Sombreamento - Shade","Tela Shade",55.07,0,12],["2026-07-05","Google","Tela Sombreamento - Shade","Tela Shade",53.9,0,6],["2026-07-06","Google","Tela Sombreamento - Shade","Tela Shade",61.71,0,8],["2026-07-07","Google","Tela Sombreamento - Shade","Tela Shade",63.92,0,13],["2026-07-08","Google","Tela Sombreamento - Shade","Tela Shade",63.08,0,17],["2026-07-09","Google","Tela Sombreamento - Shade","Tela Shade",58.35,0,17],["2026-07-10","Google","Tela Sombreamento - Shade","Tela Shade",57.26,15.46,16],["2026-07-11","Google","Tela Sombreamento - Shade","Tela Shade",1.73,0,2],["2026-07-12","Google","Tela Sombreamento - Shade","Tela Shade",52.43,0,18],["2026-07-13","Google","Tela Sombreamento - Shade","Tela Shade",51.28,0,11],["2026-07-14","Google","Tela Sombreamento - Shade","Tela Shade",45.34,0,18],["2026-07-15","Google","Tela Sombreamento - Shade","Tela Shade",47.41,0,18],["2026-07-16","Google","Tela Sombreamento - Shade","Tela Shade",50.83,0,17],["2026-07-17","Google","Tela Sombreamento - Shade","Tela Shade",17.96,0,8],["2026-07-18","Google","Tela Sombreamento - Shade","Tela Shade",6.49,0,2],["2026-07-19","Google","Tela Sombreamento - Shade","Tela Shade",30.96,0,10],["2026-07-20","Google","Tela Sombreamento - Shade","Tela Shade",99.67,0,17],["2026-07-21","Google","Tela Sombreamento - Shade","Tela Shade",59.6,0,13],["2026-07-22","Google","Tela Sombreamento - Shade","Tela Shade",55.01,372.51,16],["2026-07-23","Google","Tela Sombreamento - Shade","Tela Shade",52.87,0,15],["2026-07-24","Google","Tela Sombreamento - Shade","Tela Shade",46.59,0,16],["2026-07-25","Google","Tela Sombreamento - Shade","Tela Shade",9.02,0,4],["2026-07-26","Google","Tela Sombreamento - Shade","Tela Shade",26.5,0,8],["2026-07-27","Google","Tela Sombreamento - Shade","Tela Shade",98.54,0,6],["2026-07-29","Google","Tela Sombreamento - Shade","Tela Shade",73.58,0,24],["2026-07-30","Google","Tela Sombreamento - Shade","Tela Shade",39.9,0,9],["2026-07-31","Google","Tela Sombreamento - Shade","Tela Shade",46.48,0,19],["2026-08-01","Google","Tela Sombreamento - Shade","Tela Shade",53.25,0,13],["2026-08-02","Google","Tela Sombreamento - Shade","Tela Shade",56.07,0,11],["2026-08-03","Google","Tela Sombreamento - Shade","Tela Shade",43.36,0,11],["2026-07-01","Google","Caminhão - Lona CK600","Outros/Geral",1.16,0,1],["2026-07-02","Google","Caminhão - Lona CK600","Outros/Geral",6.46,0,3],["2026-07-03","Google","Caminhão - Lona CK600","Outros/Geral",19.31,0,4],["2026-07-04","Google","Caminhão - Lona CK600","Outros/Geral",19.98,0,2],["2026-07-05","Google","Caminhão - Lona CK600","Outros/Geral",2.34,0,1],["2026-07-06","Google","Caminhão - Lona CK600","Outros/Geral",12.71,0,6],["2026-07-07","Google","Caminhão - Lona CK600","Outros/Geral",9.65,0,5],["2026-07-08","Google","Caminhão - Lona CK600","Outros/Geral",27,0,9],["2026-07-09","Google","Caminhão - Lona CK600","Outros/Geral",24.1,0,3],["2026-07-10","Google","Caminhão - Lona CK600","Outros/Geral",6.99,0,2],["2026-07-12","Google","Caminhão - Lona CK600","Outros/Geral",14.84,0,2],["2026-07-13","Google","Caminhão - Lona CK600","Outros/Geral",12.96,0,8],["2026-07-14","Google","Caminhão - Lona CK600","Outros/Geral",2.01,0,1],["2026-07-15","Google","Caminhão - Lona CK600","Outros/Geral",6.48,0,2],["2026-07-16","Google","Caminhão - Lona CK600","Outros/Geral",4.49,0,3],["2026-07-17","Google","Caminhão - Lona CK600","Outros/Geral",11.91,0,3],["2026-07-19","Google","Caminhão - Lona CK600","Outros/Geral",3.03,0,1],["2026-07-20","Google","Caminhão - Lona CK600","Outros/Geral",21.35,0,11],["2026-07-21","Google","Caminhão - Lona CK600","Outros/Geral",39.1,0,15],["2026-07-22","Google","Caminhão - Lona CK600","Outros/Geral",19.53,0,10],["2026-07-23","Google","Caminhão - Lona CK600","Outros/Geral",10.98,0,4],["2026-07-24","Google","Caminhão - Lona CK600","Outros/Geral",3.38,0,1],["2026-07-25","Google","Caminhão - Lona CK600","Outros/Geral",2.79,0,2],["2026-07-26","Google","Caminhão - Lona CK600","Outros/Geral",7.69,0,2],["2026-07-27","Google","Caminhão - Lona CK600","Outros/Geral",4.64,0,2],["2026-07-29","Google","Caminhão - Lona CK600","Outros/Geral",20.05,2159.05,4],["2026-07-30","Google","Caminhão - Lona CK600","Outros/Geral",28.1,0,12],["2026-07-31","Google","Caminhão - Lona CK600","Outros/Geral",18.57,0,6],["2026-08-01","Google","Caminhão - Lona CK600","Outros/Geral",3.91,0,1],["2026-08-02","Google","Caminhão - Lona CK600","Outros/Geral",10.17,0,4],["2026-08-03","Google","Caminhão - Lona CK600","Outros/Geral",12.76,0,6],["2026-07-01","Google","Caminhão - Lona Encerado","Outros/Geral",11.21,0,4],["2026-07-02","Google","Caminhão - Lona Encerado","Outros/Geral",61.82,1595.62,16],["2026-07-03","Google","Caminhão - Lona Encerado","Outros/Geral",64.36,0,11],["2026-07-04","Google","Caminhão - Lona Encerado","Outros/Geral",48.37,0,4],["2026-07-05","Google","Caminhão - Lona Encerado","Outros/Geral",12.49,0,3],["2026-07-06","Google","Caminhão - Lona Encerado","Outros/Geral",101.19,0,16],["2026-07-07","Google","Caminhão - Lona Encerado","Outros/Geral",66.4,0,13],["2026-07-08","Google","Caminhão - Lona Encerado","Outros/Geral",39.89,0,9],["2026-07-09","Google","Caminhão - Lona Encerado","Outros/Geral",42.45,0,9],["2026-07-10","Google","Caminhão - Lona Encerado","Outros/Geral",12.49,0,4],["2026-07-11","Google","Caminhão - Lona Encerado","Outros/Geral",55.69,0,5],["2026-07-12","Google","Caminhão - Lona Encerado","Outros/Geral",5.84,0,2],["2026-07-13","Google","Caminhão - Lona Encerado","Outros/Geral",102.4,0,20],["2026-07-14","Google","Caminhão - Lona Encerado","Outros/Geral",92.17,0,24],["2026-07-15","Google","Caminhão - Lona Encerado","Outros/Geral",49.69,0,12],["2026-07-16","Google","Caminhão - Lona Encerado","Outros/Geral",61.28,1093.45,8],["2026-07-17","Google","Caminhão - Lona Encerado","Outros/Geral",43.55,0,14],["2026-07-18","Google","Caminhão - Lona Encerado","Outros/Geral",31.64,0,11],["2026-07-19","Google","Caminhão - Lona Encerado","Outros/Geral",25.57,0,6],["2026-07-20","Google","Caminhão - Lona Encerado","Outros/Geral",80.36,398.95,17],["2026-07-21","Google","Caminhão - Lona Encerado","Outros/Geral",58.28,993.09,2],["2026-07-22","Google","Caminhão - Lona Encerado","Outros/Geral",44.1,0,6],["2026-07-23","Google","Caminhão - Lona Encerado","Outros/Geral",41.44,0,15],["2026-07-24","Google","Caminhão - Lona Encerado","Outros/Geral",53.28,0,12],["2026-07-25","Google","Caminhão - Lona Encerado","Outros/Geral",12.79,0,4],["2026-07-26","Google","Caminhão - Lona Encerado","Outros/Geral",55.91,0,11],["2026-07-27","Google","Caminhão - Lona Encerado","Outros/Geral",29.48,0,4],["2026-07-01","Google","Tela Sombreamento - Geral","Outros/Geral",1.31,0,2],["2026-07-02","Google","Tela Sombreamento - Geral","Outros/Geral",8.64,0,8],["2026-07-03","Google","Tela Sombreamento - Geral","Outros/Geral",18.97,0,18],["2026-07-04","Google","Tela Sombreamento - Geral","Outros/Geral",64.43,1049.38,39],["2026-07-05","Google","Tela Sombreamento - Geral","Outros/Geral",66.1,0,45],["2026-07-06","Google","Tela Sombreamento - Geral","Outros/Geral",100,439.2,73],["2026-07-07","Google","Tela Sombreamento - Geral","Outros/Geral",68.28,498.32,85],["2026-07-08","Google","Tela Sombreamento - Geral","Outros/Geral",66.54,2129.82,102],["2026-07-09","Google","Tela Sombreamento - Geral","Outros/Geral",59.84,0,89],["2026-07-10","Google","Tela Sombreamento - Geral","Outros/Geral",35.56,1281.68,75],["2026-07-11","Google","Tela Sombreamento - Geral","Outros/Geral",22.73,0,47],["2026-07-12","Google","Tela Sombreamento - Geral","Outros/Geral",11.23,0,28],["2026-07-13","Google","Tela Sombreamento - Geral","Outros/Geral",57.34,190.22,91],["2026-07-14","Google","Tela Sombreamento - Geral","Outros/Geral",48.96,677.28,91],["2026-07-15","Google","Tela Sombreamento - Geral","Outros/Geral",65.98,675.32,78],["2026-07-16","Google","Tela Sombreamento - Geral","Outros/Geral",92.96,360.16,120],["2026-07-17","Google","Tela Sombreamento - Geral","Outros/Geral",16.87,0,39],["2026-07-18","Google","Tela Sombreamento - Geral","Outros/Geral",21.27,240.46,40],["2026-07-19","Google","Tela Sombreamento - Geral","Outros/Geral",20.69,0,30],["2026-07-20","Google","Tela Sombreamento - Geral","Outros/Geral",69.91,769.54,132],["2026-07-21","Google","Tela Sombreamento - Geral","Outros/Geral",93.01,383.55,120],["2026-07-22","Google","Tela Sombreamento - Geral","Outros/Geral",78.17,352.5,95],["2026-07-23","Google","Tela Sombreamento - Geral","Outros/Geral",55.35,358.18,75],["2026-07-24","Google","Tela Sombreamento - Geral","Outros/Geral",39.98,0,83],["2026-07-25","Google","Tela Sombreamento - Geral","Outros/Geral",20.33,402.04,19],["2026-07-26","Google","Tela Sombreamento - Geral","Outros/Geral",9.53,0,21],["2026-07-27","Google","Tela Sombreamento - Geral","Outros/Geral",3.26,0,10],["2026-07-29","Google","Tela Sombreamento - Geral","Outros/Geral",41.77,272.75,64],["2026-07-30","Google","Tela Sombreamento - Geral","Outros/Geral",16.51,0,39],["2026-07-31","Google","Tela Sombreamento - Geral","Outros/Geral",6.28,0,18],["2026-07-29","Google","Caminhão - Lona CK300 / CK400","Outros/Geral",6.71,0,2],["2026-07-30","Google","Caminhão - Lona CK300 / CK400","Outros/Geral",37.73,0,7],["2026-07-31","Google","Caminhão - Lona CK300 / CK400","Outros/Geral",99.95,0,16],["2026-08-01","Google","Caminhão - Lona CK300 / CK400","Outros/Geral",4.66,0,2],["2026-08-02","Google","Caminhão - Lona CK300 / CK400","Outros/Geral",99.22,0,4],["2026-08-03","Google","Caminhão - Lona CK300 / CK400","Outros/Geral",83.27,0,8],["2026-07-01","Google","Caminhão - Lonas Geral","Outros/Geral",0.6,0,10],["2026-07-02","Google","Caminhão - Lonas Geral","Outros/Geral",0.08,0,0],["2026-07-03","Google","Caminhão - Lonas Geral","Outros/Geral",0.53,0,2],["2026-07-04","Google","Caminhão - Lonas Geral","Outros/Geral",0.61,0,3],["2026-07-05","Google","Caminhão - Lonas Geral","Outros/Geral",1.38,0,8],["2026-07-06","Google","Caminhão - Lonas Geral","Outros/Geral",2.52,0,8],["2026-07-07","Google","Caminhão - Lonas Geral","Outros/Geral",11.42,0,13],["2026-07-08","Google","Caminhão - Lonas Geral","Outros/Geral",3.09,0,7],["2026-07-09","Google","Caminhão - Lonas Geral","Outros/Geral",2.52,0,6],["2026-07-10","Google","Caminhão - Lonas Geral","Outros/Geral",21.51,0,7],["2026-07-11","Google","Caminhão - Lonas Geral","Outros/Geral",1.94,0,2],["2026-07-12","Google","Caminhão - Lonas Geral","Outros/Geral",0.08,0,0],["2026-07-13","Google","Caminhão - Lonas Geral","Outros/Geral",13.25,0,2],["2026-07-14","Google","Caminhão - Lonas Geral","Outros/Geral",0.01,0,0],["2026-07-15","Google","Caminhão - Lonas Geral","Outros/Geral",7.59,0,4],["2026-07-16","Google","Caminhão - Lonas Geral","Outros/Geral",4.78,0,2],["2026-07-17","Google","Caminhão - Lonas Geral","Outros/Geral",1.9,0,1],["2026-07-20","Google","Caminhão - Lonas Geral","Outros/Geral",1.96,0,1],["2026-07-21","Google","Caminhão - Lonas Geral","Outros/Geral",22.07,0,2],["2026-07-22","Google","Caminhão - Lonas Geral","Outros/Geral",9.9,0,1],["2026-07-23","Google","Caminhão - Lonas Geral","Outros/Geral",3.17,0,1],["2026-07-24","Google","Caminhão - Lonas Geral","Outros/Geral",0.11,0,0],["2026-07-25","Google","Caminhão - Lonas Geral","Outros/Geral",0.05,0,0],["2026-07-26","Google","Caminhão - Lonas Geral","Outros/Geral",0.06,0,0],["2026-07-08","Google","Tela Sombreamento - Shade Lux","Tela Shade",29.35,0,13],["2026-07-09","Google","Tela Sombreamento - Shade Lux","Tela Shade",100,0,38],["2026-07-10","Google","Tela Sombreamento - Shade Lux","Tela Shade",100,0,17],["2026-07-11","Google","Tela Sombreamento - Shade Lux","Tela Shade",96.85,0,45],["2026-07-12","Google","Tela Sombreamento - Shade Lux","Tela Shade",81.31,353.98,30],["2026-07-13","Google","Tela Sombreamento - Shade Lux","Tela Shade",100.79,0,19],["2026-07-14","Google","Tela Sombreamento - Shade Lux","Tela Shade",99.93,0,19],["2026-07-15","Google","Tela Sombreamento - Shade Lux","Tela Shade",103.47,0,14],["2026-07-16","Google","Tela Sombreamento - Shade Lux","Tela Shade",103.94,0,12],["2026-07-17","Google","Tela Sombreamento - Shade Lux","Tela Shade",50.77,0,6],["2026-07-18","Google","Tela Sombreamento - Shade Lux","Tela Shade",47.52,0,4],["2026-07-19","Google","Tela Sombreamento - Shade Lux","Tela Shade",44.63,0,6],["2026-07-20","Google","Tela Sombreamento - Shade Lux","Tela Shade",71.04,0,9],["2026-07-21","Google","Tela Sombreamento - Shade Lux","Tela Shade",52.24,0,16],["2026-07-22","Google","Tela Sombreamento - Shade Lux","Tela Shade",59.46,0,10],["2026-07-23","Google","Tela Sombreamento - Shade Lux","Tela Shade",59.53,0,8],["2026-07-24","Google","Tela Sombreamento - Shade Lux","Tela Shade",39.21,0,7],["2026-07-25","Google","Tela Sombreamento - Shade Lux","Tela Shade",36.29,732.42,5],["2026-07-26","Google","Tela Sombreamento - Shade Lux","Tela Shade",38.85,0,5],["2026-07-27","Google","Tela Sombreamento - Shade Lux","Tela Shade",33.31,251.38,3],["2026-07-01","Google","Academia - Tatame Lona","Tatame",8.31,0,4],["2026-07-02","Google","Academia - Tatame Lona","Tatame",93.7,0,10],["2026-07-03","Google","Academia - Tatame Lona","Tatame",66.93,946.8,6],["2026-07-04","Google","Academia - Tatame Lona","Tatame",199.56,0,11],["2026-07-05","Google","Academia - Tatame Lona","Tatame",5.12,0,1],["2026-07-06","Google","Academia - Tatame Lona","Tatame",52.64,0,8],["2026-07-07","Google","Academia - Tatame Lona","Tatame",199.91,398.55,15],["2026-07-08","Google","Academia - Tatame Lona","Tatame",187.91,0,17],["2026-07-09","Google","Academia - Tatame Lona","Tatame",98.45,0,8],["2026-07-10","Google","Academia - Tatame Lona","Tatame",103.95,0,9],["2026-07-11","Google","Academia - Tatame Lona","Tatame",113.89,0,13],["2026-07-12","Google","Academia - Tatame Lona","Tatame",94.3,0,17],["2026-07-13","Google","Academia - Tatame Lona","Tatame",87.49,0,11],["2026-07-14","Google","Academia - Tatame Lona","Tatame",86.72,0,12],["2026-07-15","Google","Academia - Tatame Lona","Tatame",76.01,0,10],["2026-07-16","Google","Academia - Tatame Lona","Tatame",82.79,250.74,16],["2026-07-17","Google","Academia - Tatame Lona","Tatame",54.96,0,14],["2026-07-18","Google","Academia - Tatame Lona","Tatame",31.94,0,8],["2026-07-19","Google","Academia - Tatame Lona","Tatame",41.1,0,6],["2026-07-20","Google","Academia - Tatame Lona","Tatame",143.3,0,20],["2026-07-21","Google","Academia - Tatame Lona","Tatame",125.71,0,19],["2026-07-22","Google","Academia - Tatame Lona","Tatame",75.5,136.02,17],["2026-07-23","Google","Academia - Tatame Lona","Tatame",87.48,0,21],["2026-07-24","Google","Academia - Tatame Lona","Tatame",51.36,0,17],["2026-07-25","Google","Academia - Tatame Lona","Tatame",54.24,0,10],["2026-07-26","Google","Academia - Tatame Lona","Tatame",5.79,0,2],["2026-07-27","Google","Academia - Tatame Lona","Tatame",30.36,0,2],["2026-07-29","Google","Academia - Tatame Lona","Tatame",16.28,0,4],["2026-07-30","Google","Academia - Tatame Lona","Tatame",160,0,23],["2026-07-31","Google","Academia - Tatame Lona","Tatame",160.31,0,21],["2026-08-01","Google","Academia - Tatame Lona","Tatame",84.49,0,11],["2026-08-02","Google","Academia - Tatame Lona","Tatame",88.22,0,8],["2026-08-03","Google","Academia - Tatame Lona","Tatame",82.47,0,13],["2026-07-02","Google","Eventos - Lonas","Outros/Geral",7.41,0,1],["2026-07-03","Google","Eventos - Lonas","Outros/Geral",0.19,0,1],["2026-07-04","Google","Eventos - Lonas","Outros/Geral",7.78,0,1],["2026-07-05","Google","Eventos - Lonas","Outros/Geral",1.27,0,1],["2026-07-06","Google","Eventos - Lonas","Outros/Geral",2.75,0,1],["2026-07-09","Google","Eventos - Lonas","Outros/Geral",3.35,0,1],["2026-07-11","Google","Eventos - Lonas","Outros/Geral",1.12,0,1],["2026-07-13","Google","Eventos - Lonas","Outros/Geral",1.38,0,2],["2026-07-14","Google","Eventos - Lonas","Outros/Geral",4.15,0,2],["2026-07-16","Google","Eventos - Lonas","Outros/Geral",4.57,0,2],["2026-07-20","Google","Eventos - Lonas","Outros/Geral",2.52,0,2],["2026-07-21","Google","Eventos - Lonas","Outros/Geral",8.74,0,4],["2026-07-22","Google","Eventos - Lonas","Outros/Geral",0.63,0,1],["2026-07-29","Google","Eventos - Lonas","Outros/Geral",45.07,0,6],["2026-07-30","Google","Eventos - Lonas","Outros/Geral",24.8,0,8],["2026-07-31","Google","Eventos - Lonas","Outros/Geral",2.9,0,2],["2026-08-01","Google","Eventos - Lonas","Outros/Geral",0.33,0,1],["2026-08-03","Google","Eventos - Lonas","Outros/Geral",0.83,0,1],["2026-07-11","Google","Esporte e Lazer - Slackline","Outros/Geral",1.04,0,1],["2026-07-13","Google","Esporte e Lazer - Slackline","Outros/Geral",6.84,0,6],["2026-07-17","Google","Esporte e Lazer - Slackline","Outros/Geral",0.47,0,1],["2026-07-18","Google","Esporte e Lazer - Slackline","Outros/Geral",2.91,0,2],["2026-07-20","Google","Esporte e Lazer - Slackline","Outros/Geral",1.5,0,1],["2026-07-21","Google","Esporte e Lazer - Slackline","Outros/Geral",1.45,0,1],["2026-07-22","Google","Esporte e Lazer - Slackline","Outros/Geral",6.29,0,5],["2026-07-23","Google","Esporte e Lazer - Slackline","Outros/Geral",8.89,0,6],["2026-07-26","Google","Esporte e Lazer - Slackline","Outros/Geral",2.06,0,2],["2026-07-02","Google","Agronegócio - Telas","Outros/Geral",23.11,0,8],["2026-07-03","Google","Agronegócio - Telas","Outros/Geral",19.27,0,6],["2026-07-04","Google","Agronegócio - Telas","Outros/Geral",1.51,0,2],["2026-07-05","Google","Agronegócio - Telas","Outros/Geral",7.01,330.8,2],["2026-07-06","Google","Agronegócio - Telas","Outros/Geral",18.37,0,6],["2026-07-07","Google","Agronegócio - Telas","Outros/Geral",29.81,0,10],["2026-07-08","Google","Agronegócio - Telas","Outros/Geral",13.48,0,10],["2026-07-09","Google","Agronegócio - Telas","Outros/Geral",28.31,0,8],["2026-07-10","Google","Agronegócio - Telas","Outros/Geral",11.86,52.8,4],["2026-07-11","Google","Agronegócio - Telas","Outros/Geral",4.15,0,2],["2026-07-12","Google","Agronegócio - Telas","Outros/Geral",7.2,0,4],["2026-07-13","Google","Agronegócio - Telas","Outros/Geral",13.69,0,7],["2026-07-14","Google","Agronegócio - Telas","Outros/Geral",17.31,0,8],["2026-07-15","Google","Agronegócio - Telas","Outros/Geral",41.95,0,9],["2026-07-16","Google","Agronegócio - Telas","Outros/Geral",27.4,0,11],["2026-07-17","Google","Agronegócio - Telas","Outros/Geral",13.55,0,3],["2026-07-18","Google","Agronegócio - Telas","Outros/Geral",5.98,0,2],["2026-07-19","Google","Agronegócio - Telas","Outros/Geral",49.39,0,2],["2026-07-20","Google","Agronegócio - Telas","Outros/Geral",31.22,311.31,14],["2026-07-21","Google","Agronegócio - Telas","Outros/Geral",23.81,0,11],["2026-07-22","Google","Agronegócio - Telas","Outros/Geral",29.82,0,8],["2026-07-23","Google","Agronegócio - Telas","Outros/Geral",3.72,0,2],["2026-07-24","Google","Agronegócio - Telas","Outros/Geral",3.24,0,1],["2026-07-26","Google","Agronegócio - Telas","Outros/Geral",1.44,0,1],["2026-07-27","Google","Agronegócio - Telas","Outros/Geral",13.11,0,1],["2026-05-05","Meta","CAMPANHA 01 - RECONHECIMENTO ATRAVÉS DE TRAFEGO","Outros/Geral",3.38,0,0],["2026-05-05","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",52.28,338.16,0],["2026-05-05","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",45.68,0,0],["2026-05-05","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",85.45,0,0],["2026-05-05","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",52.47,0,0],["2026-05-05","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",40.43,0,0],["2026-05-05","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",74.99,0,0],["2026-05-05","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",41.76,0,0],["2026-05-05","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",89.46,0,0],["2026-05-05","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",41.24,1277.14,0],["2026-05-05","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",44.6,0,0],["2026-05-06","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",55.52,0,0],["2026-05-06","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",46.24,0,0],["2026-05-06","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",77.61,0,0],["2026-05-06","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",49.81,0,0],["2026-05-06","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",42.17,0,0],["2026-05-06","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",71.1,0,0],["2026-05-06","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",39.59,0,0],["2026-05-06","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",82.84,0,0],["2026-05-06","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",45.01,1184.27,0],["2026-05-06","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",44.43,266.43,0],["2026-05-07","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",47.69,0,0],["2026-05-07","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",31.02,0,0],["2026-05-07","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",75.53,0,0],["2026-05-07","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",40.19,0,0],["2026-05-07","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",39.64,0,0],["2026-05-07","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",58.51,0,0],["2026-05-07","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",31.44,0,0],["2026-05-07","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",58.54,0,0],["2026-05-07","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",40.1,298.46,0],["2026-05-07","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",39.26,0,0],["2026-05-08","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",42.4,0,0],["2026-05-08","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",27.99,0,0],["2026-05-08","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",68.91,0,0],["2026-05-08","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",47.09,0,0],["2026-05-08","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",35.5,0,0],["2026-05-08","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",60.66,0,0],["2026-05-08","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",36.64,0,0],["2026-05-08","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",43.66,0,0],["2026-05-08","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",35.95,0,0],["2026-05-08","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",34.16,1135.16,0],["2026-05-09","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",45.68,933.6,0],["2026-05-09","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",25.28,1272.74,0],["2026-05-09","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",75.84,0,0],["2026-05-09","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",48.47,0,0],["2026-05-09","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",36.6,0,0],["2026-05-09","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",68.08,0,0],["2026-05-09","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",30.46,0,0],["2026-05-09","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",45.36,0,0],["2026-05-09","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",36.57,0,0],["2026-05-09","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",32.21,0,0],["2026-05-10","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",15.55,0,0],["2026-05-10","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",10.87,0,0],["2026-05-10","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",16.13,0,0],["2026-05-10","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",13.77,0,0],["2026-05-10","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",12.43,2140.14,0],["2026-05-10","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",15.5,0,0],["2026-05-10","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",5.79,0,0],["2026-05-10","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",11.62,0,0],["2026-05-10","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",11.33,0,0],["2026-05-10","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",13.14,0,0],["2026-05-11","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",0,0,0],["2026-05-11","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",0,0,0],["2026-05-11","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",0,0,0],["2026-05-11","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",0,0,0],["2026-05-12","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",21.5,0,0],["2026-05-12","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",19.34,0,0],["2026-05-12","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",55.34,0,0],["2026-05-12","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",42.09,0,0],["2026-05-12","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",29.53,254.15,0],["2026-05-12","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",72.68,0,0],["2026-05-12","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",22.85,0,0],["2026-05-12","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",37.73,0,0],["2026-05-12","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",25.36,412.45,0],["2026-05-12","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",23.44,0,0],["2026-05-13","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",73.8,5441.13,0],["2026-05-13","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",44.74,0,0],["2026-05-13","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",131.09,0,0],["2026-05-13","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",75.57,0,0],["2026-05-13","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",58.3,1329.16,0],["2026-05-13","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",122.44,0,0],["2026-05-13","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",66.85,0,0],["2026-05-13","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",75.09,0,0],["2026-05-13","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",56.93,0,0],["2026-05-13","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",58.21,535.2,0],["2026-05-14","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",75.13,973.48,0],["2026-05-14","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",44.03,0,0],["2026-05-14","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",116.94,0,0],["2026-05-14","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",71.02,0,0],["2026-05-14","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",58.91,847.93,0],["2026-05-14","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",120.27,0,0],["2026-05-14","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",52.77,0,0],["2026-05-14","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",73.63,0,0],["2026-05-14","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",54.13,0,0],["2026-05-14","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",55.18,184.56,0],["2026-05-15","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",74.11,907.56,0],["2026-05-15","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",43.19,0,0],["2026-05-15","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",108.59,0,0],["2026-05-15","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",70.44,0,0],["2026-05-15","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",54.07,149.76,0],["2026-05-15","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",70.39,0,0],["2026-05-15","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",57.35,0,0],["2026-05-15","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",79.58,0,0],["2026-05-15","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",58.4,928.02,0],["2026-05-15","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",59.19,4026.06,0],["2026-05-16","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",84.15,234.92,0],["2026-05-16","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",45.76,175.9,0],["2026-05-16","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",129.97,0,0],["2026-05-16","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",76.2,0,0],["2026-05-16","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",64.28,0,0],["2026-05-16","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",88.52,0,0],["2026-05-16","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",62.4,0,0],["2026-05-16","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",71.82,0,0],["2026-05-16","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",68.18,0,0],["2026-05-16","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",66.69,0,0],["2026-05-17","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",58.79,0,0],["2026-05-17","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",35.36,0,0],["2026-05-17","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",72.44,0,0],["2026-05-17","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",45.48,0,0],["2026-05-17","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",45.14,533.34,0],["2026-05-17","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",47.16,0,0],["2026-05-17","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",52.62,0,0],["2026-05-17","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",71.55,0,0],["2026-05-17","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",45.98,0,0],["2026-05-17","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",50.63,50.78,0],["2026-05-18","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",55.4,416.13,0],["2026-05-18","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",34.29,0,0],["2026-05-18","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",91.79,0,0],["2026-05-18","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",57.8,0,0],["2026-05-18","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",41.67,0,0],["2026-05-18","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",89.79,0,0],["2026-05-18","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",49,0,0],["2026-05-18","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",60.51,0,0],["2026-05-18","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",38.43,0,0],["2026-05-18","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",42,0,0],["2026-05-19","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",52.03,0,0],["2026-05-19","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",30.58,2492.25,0],["2026-05-19","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",84.88,0,0],["2026-05-19","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",57.58,0,0],["2026-05-19","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",46.03,0,0],["2026-05-19","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",109.21,0,0],["2026-05-19","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",38.25,0,0],["2026-05-19","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",47.34,0,0],["2026-05-19","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",42.95,1568.42,0],["2026-05-19","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",43.26,970.9,0],["2026-05-20","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",48.94,737.54,0],["2026-05-20","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",29.06,2149.05,0],["2026-05-20","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",76.51,0,0],["2026-05-20","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",49.7,0,0],["2026-05-20","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",39.13,0,0],["2026-05-20","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",59.14,0,0],["2026-05-20","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",33.83,0,0],["2026-05-20","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",44.98,0,0],["2026-05-20","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",43.31,480.81,0],["2026-05-20","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",39.01,1940.82,0],["2026-05-21","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",40.97,0,0],["2026-05-21","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",27.27,0,0],["2026-05-21","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",73.93,0,0],["2026-05-21","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",47.2,0,0],["2026-05-21","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",33.63,0,0],["2026-05-21","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",79.19,0,0],["2026-05-21","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",35.69,0,0],["2026-05-21","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",43.81,0,0],["2026-05-21","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",34.59,705.08,0],["2026-05-21","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",33.72,2.62,0],["2026-05-22","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",47.81,0,0],["2026-05-22","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",26.74,0,0],["2026-05-22","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",75.93,0,0],["2026-05-22","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",44.78,0,0],["2026-05-22","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",33.1,0,0],["2026-05-22","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",46.83,0,0],["2026-05-22","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",29.63,0,0],["2026-05-22","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",42.56,0,0],["2026-05-22","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",36.53,0,0],["2026-05-22","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",36.49,552.8,0],["2026-05-23","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",44.7,0,0],["2026-05-23","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",25.98,0,0],["2026-05-23","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",80.5,0,0],["2026-05-23","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",45.67,0,0],["2026-05-23","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",40.02,360.63,0],["2026-05-23","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",56.96,0,0],["2026-05-23","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",30.19,0,0],["2026-05-23","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",39.04,0,0],["2026-05-23","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",37.96,421.23,0],["2026-05-23","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",34.39,0,0],["2026-05-24","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",57.95,0,0],["2026-05-24","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",37.29,0,0],["2026-05-24","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",59.25,0,0],["2026-05-24","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",43.19,0,0],["2026-05-24","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",50.09,0,0],["2026-05-24","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",83.48,0,0],["2026-05-24","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",36.17,0,0],["2026-05-24","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",45.91,0,0],["2026-05-24","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",49.83,283.06,0],["2026-05-24","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",50.59,0,0],["2026-05-25","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",49.69,97.7,0],["2026-05-25","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",28.43,0,0],["2026-05-25","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",84.7,0,0],["2026-05-25","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",51.72,0,0],["2026-05-25","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",35.94,0,0],["2026-05-25","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",69.14,0,0],["2026-05-25","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",27.37,0,0],["2026-05-25","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",57.46,0,0],["2026-05-25","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",34.39,4425.36,0],["2026-05-25","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",35.17,0,0],["2026-05-26","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",59.71,0,0],["2026-05-26","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",31.02,0,0],["2026-05-26","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",103.19,0,0],["2026-05-26","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",62.31,0,0],["2026-05-26","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",36.6,0,0],["2026-05-26","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",101.54,0,0],["2026-05-26","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",42.41,0,0],["2026-05-26","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",61.27,0,0],["2026-05-26","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",38.76,0,0],["2026-05-26","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",41.52,1279.74,0],["2026-05-27","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",43.94,0,0],["2026-05-27","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",30.69,0,0],["2026-05-27","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",83.32,0,0],["2026-05-27","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",55.16,0,0],["2026-05-27","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",36.79,0,0],["2026-05-27","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",81.94,0,0],["2026-05-27","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",59.75,0,0],["2026-05-27","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",54,0,0],["2026-05-27","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",40.06,488.28,0],["2026-05-27","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",38.2,88.67,0],["2026-05-28","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",35.65,0,0],["2026-05-28","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",23.39,0,0],["2026-05-28","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",56.14,0,0],["2026-05-28","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",36.01,0,0],["2026-05-28","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",32.29,0,0],["2026-05-28","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",40.06,0,0],["2026-05-28","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",27.3,0,0],["2026-05-28","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",40.36,0,0],["2026-05-28","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",29.38,3609.88,0],["2026-05-28","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",26.85,0,0],["2026-05-29","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",48.7,0,0],["2026-05-29","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",28.73,0,0],["2026-05-29","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",78.15,0,0],["2026-05-29","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",47.35,0,0],["2026-05-29","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",40.72,0,0],["2026-05-29","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",51.8,0,0],["2026-05-29","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",36.92,0,0],["2026-05-29","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",44.19,0,0],["2026-05-29","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",41.81,0,0],["2026-05-29","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",43.37,0,0],["2026-05-30","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",53.27,0,0],["2026-05-30","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",29.74,0,0],["2026-05-30","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",93.52,0,0],["2026-05-30","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",53.81,0,0],["2026-05-30","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",46.07,0,0],["2026-05-30","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",57.86,0,0],["2026-05-30","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",38.25,0,0],["2026-05-30","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",46.76,0,0],["2026-05-30","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",44.82,137.93,0],["2026-05-30","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",43.18,0,0],["2026-05-31","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",57.07,0,0],["2026-05-31","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",33.56,0,0],["2026-05-31","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",59.37,0,0],["2026-05-31","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",44.45,0,0],["2026-05-31","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",44.21,0,0],["2026-05-31","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",72.14,0,0],["2026-05-31","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",30.21,0,0],["2026-05-31","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",46.01,0,0],["2026-05-31","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",44.89,0,0],["2026-05-31","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",45.82,0,0],["2026-06-01","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",50.28,0,0],["2026-06-01","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",30.04,143.64,0],["2026-06-01","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",95.67,0,0],["2026-06-01","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",50.15,0,0],["2026-06-01","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",41.55,0,0],["2026-06-01","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",85.06,0,0],["2026-06-01","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",37.12,0,0],["2026-06-01","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",52.41,0,0],["2026-06-01","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",38.53,0,0],["2026-06-01","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",42.15,0,0],["2026-06-02","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",51.33,0,0],["2026-06-02","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",29.68,500.42,0],["2026-06-02","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",102.75,0,0],["2026-06-02","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",61.96,0,0],["2026-06-02","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",41.89,153.17,0],["2026-06-02","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",91.33,0,0],["2026-06-02","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",48.69,0,0],["2026-06-02","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",62.98,0,0],["2026-06-02","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",42.81,0,0],["2026-06-02","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",40.77,0,0],["2026-06-03","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",47.9,0,0],["2026-06-03","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",31.69,0,0],["2026-06-03","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",83.72,0,0],["2026-06-03","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",56.37,0,0],["2026-06-03","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",37.72,0,0],["2026-06-03","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",71.2,0,0],["2026-06-03","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",47.92,0,0],["2026-06-03","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",55.15,0,0],["2026-06-03","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",39.45,0,0],["2026-06-03","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",38.7,0,0],["2026-06-04","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",49.34,0,0],["2026-06-04","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",29.49,0,0],["2026-06-04","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",67.41,0,0],["2026-06-04","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",44.85,0,0],["2026-06-04","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",37.51,0,0],["2026-06-04","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",54.29,0,0],["2026-06-04","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",38.52,0,0],["2026-06-04","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",48.14,0,0],["2026-06-04","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",39.46,0,0],["2026-06-04","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",39.67,680.87,0],["2026-06-05","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",46.98,2268.08,0],["2026-06-05","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",30.42,338.36,0],["2026-06-05","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",59.65,0,0],["2026-06-05","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",37.32,0,0],["2026-06-05","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",37.06,0,0],["2026-06-05","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",43.5,0,0],["2026-06-05","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",28.16,0,0],["2026-06-05","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",37.32,0,0],["2026-06-05","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",38.14,0,0],["2026-06-05","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",37.51,0,0],["2026-06-06","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",46.53,147.17,0],["2026-06-06","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",24.09,0,0],["2026-06-06","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",90.37,0,0],["2026-06-06","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",54.52,0,0],["2026-06-06","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",39.55,0,0],["2026-06-06","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",72.09,0,0],["2026-06-06","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",34.6,0,0],["2026-06-06","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",47.95,0,0],["2026-06-06","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",36.23,0,0],["2026-06-06","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",34.6,0,0],["2026-06-07","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",60.61,147.17,0],["2026-06-07","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",33.95,0,0],["2026-06-07","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",78.55,0,0],["2026-06-07","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",56.55,0,0],["2026-06-07","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",47.9,0,0],["2026-06-07","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",64.88,0,0],["2026-06-07","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",43.49,0,0],["2026-06-07","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",57.9,0,0],["2026-06-07","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",47.85,0,0],["2026-06-07","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",46.99,0,0],["2026-06-08","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",46.77,0,0],["2026-06-08","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",29.4,0,0],["2026-06-08","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",79.39,0,0],["2026-06-08","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",51.18,0,0],["2026-06-08","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",37.31,332.52,0],["2026-06-08","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",68.4,0,0],["2026-06-08","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",33.28,0,0],["2026-06-08","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",43.87,0,0],["2026-06-08","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",41.89,0,0],["2026-06-08","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",41.21,0,0],["2026-06-09","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",47.46,238.87,0],["2026-06-09","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",32.76,0,0],["2026-06-09","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",105.52,0,0],["2026-06-09","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",64.44,0,0],["2026-06-09","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",39.67,452.12,0],["2026-06-09","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",99.32,0,0],["2026-06-09","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",50.12,0,0],["2026-06-09","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",67.66,0,0],["2026-06-09","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",42.49,2983.34,0],["2026-06-09","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",42.24,0,0],["2026-06-10","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",54.09,0,0],["2026-06-10","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",30.39,1779.16,0],["2026-06-10","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",78.98,0,0],["2026-06-10","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",49.1,0,0],["2026-06-10","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",38.99,0,0],["2026-06-10","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",70.13,0,0],["2026-06-10","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",41.67,0,0],["2026-06-10","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",53.03,0,0],["2026-06-10","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",41.58,0,0],["2026-06-10","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",41.55,300.39,0],["2026-06-11","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",53.81,1148.78,0],["2026-06-11","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",29.01,0,0],["2026-06-11","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",74.99,0,0],["2026-06-11","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",43.32,0,0],["2026-06-11","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",37.5,90.52,0],["2026-06-11","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",66.79,0,0],["2026-06-11","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",32.01,0,0],["2026-06-11","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",44.19,0,0],["2026-06-11","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",38,0,0],["2026-06-11","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",38.41,1427.72,0],["2026-06-12","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",44.38,332.52,0],["2026-06-12","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",26,0,0],["2026-06-12","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",58.77,0,0],["2026-06-12","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",33.83,0,0],["2026-06-12","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",35.96,0,0],["2026-06-12","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",47.7,0,0],["2026-06-12","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",30.17,0,0],["2026-06-12","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",36.47,0,0],["2026-06-12","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",32.36,0,0],["2026-06-12","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",34.94,0,0],["2026-06-13","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",41.03,881.98,0],["2026-06-13","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",27.11,0,0],["2026-06-13","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",81.82,0,0],["2026-06-13","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",50.86,0,0],["2026-06-13","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",41.95,0,0],["2026-06-13","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",71.82,0,0],["2026-06-13","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",38.21,0,0],["2026-06-13","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",46.82,0,0],["2026-06-13","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",34.67,0,0],["2026-06-13","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",34,0,0],["2026-06-14","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",53.68,1764.24,0],["2026-06-14","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",31.67,0,0],["2026-06-14","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",57.62,0,0],["2026-06-14","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",43.29,0,0],["2026-06-14","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",47.55,0,0],["2026-06-14","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",48.56,0,0],["2026-06-14","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",30.16,0,0],["2026-06-14","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",40.05,0,0],["2026-06-14","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",43.84,0,0],["2026-06-14","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",45.07,0,0],["2026-06-15","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",28.01,215.81,0],["2026-06-15","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",17.77,7.25,0],["2026-06-15","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",35.06,0,0],["2026-06-15","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",17.19,0,0],["2026-06-15","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",17.8,0,0],["2026-06-15","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",26.76,0,0],["2026-06-15","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",20.6,0,0],["2026-06-15","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",18.89,0,0],["2026-06-15","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",21.07,0,0],["2026-06-15","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",22.03,0,0],["2026-06-16","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",61.98,921.47,0],["2026-06-16","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",54.57,0,0],["2026-06-16","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",128.59,0,0],["2026-06-16","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",67.43,0,0],["2026-06-16","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",42.21,0,0],["2026-06-16","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",85.44,0,0],["2026-06-16","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",43.99,0,0],["2026-06-16","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",73.9,0,0],["2026-06-16","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",54.55,0,0],["2026-06-16","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",50.39,208.08,0],["2026-06-16","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",40.65,0,0],["2026-06-17","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",74.55,0,0],["2026-06-17","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",70.12,0,0],["2026-06-17","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",73.74,0,0],["2026-06-17","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",70.37,0,0],["2026-06-17","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",56.37,495.08,0],["2026-06-17","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",97.52,0,0],["2026-06-17","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",63.16,0,0],["2026-06-17","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",72.11,0,0],["2026-06-17","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",65.52,0,0],["2026-06-17","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",71.78,0,0],["2026-06-17","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",49.98,0,0],["2026-06-18","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",73.14,0,0],["2026-06-18","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",60.84,0,0],["2026-06-18","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",65.05,0,0],["2026-06-18","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",55.34,0,0],["2026-06-18","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",55.19,0,0],["2026-06-18","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",75.2,0,0],["2026-06-18","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",49.4,0,0],["2026-06-18","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",54.09,0,0],["2026-06-18","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",54.86,0,0],["2026-06-18","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",62.64,0,0],["2026-06-18","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",42.99,0,0],["2026-06-19","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",77.82,0,0],["2026-06-19","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",66.69,0,0],["2026-06-19","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",93.61,0,0],["2026-06-19","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",61.1,0,0],["2026-06-19","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",54.12,0,0],["2026-06-19","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",77.23,0,0],["2026-06-19","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",54.11,0,0],["2026-06-19","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",61.58,0,0],["2026-06-19","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",70.23,0,0],["2026-06-19","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",63.8,0,0],["2026-06-19","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",41.97,0,0],["2026-06-20","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",85.43,785.23,0],["2026-06-20","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",67.55,294.71,0],["2026-06-20","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",105.72,0,0],["2026-06-20","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",65.33,0,0],["2026-06-20","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",58.22,0,0],["2026-06-20","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",90.82,0,0],["2026-06-20","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",55.97,0,0],["2026-06-20","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",58.41,0,0],["2026-06-20","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",74.93,0,0],["2026-06-20","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",71.28,0,0],["2026-06-20","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",56.5,0,0],["2026-06-21","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",80.51,739.51,0],["2026-06-21","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",72.05,0,0],["2026-06-21","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",65.09,0,0],["2026-06-21","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",52.63,0,0],["2026-06-21","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",58.9,0,0],["2026-06-21","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",67.49,0,0],["2026-06-21","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",40.52,0,0],["2026-06-21","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",51.65,0,0],["2026-06-21","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",72.88,0,0],["2026-06-21","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",74.35,0,0],["2026-06-21","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",59.88,0,0],["2026-06-22","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",79.34,0,0],["2026-06-22","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",64.99,0,0],["2026-06-22","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",103.79,0,0],["2026-06-22","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",75.08,0,0],["2026-06-22","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",52.36,135.91,0],["2026-06-22","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",103.15,0,0],["2026-06-22","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",61.08,0,0],["2026-06-22","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",36.91,0,0],["2026-06-22","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",75.17,0,0],["2026-06-22","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",65.27,5102.12,0],["2026-06-22","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",52.8,0,0],["2026-06-23","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",89.22,0,0],["2026-06-23","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",57.65,0,0],["2026-06-23","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",97.51,0,0],["2026-06-23","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",74.15,0,0],["2026-06-23","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",49.69,0,0],["2026-06-23","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",102.6,0,0],["2026-06-23","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",64.66,0,0],["2026-06-23","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",35.32,0,0],["2026-06-23","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",72.92,0,0],["2026-06-23","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",59.58,0,0],["2026-06-23","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",49.74,0,0],["2026-06-24","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",90.08,127.95,0],["2026-06-24","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",59.84,0,0],["2026-06-24","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",66.38,0,0],["2026-06-24","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",54.98,0,0],["2026-06-24","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",47.42,247.13,0],["2026-06-24","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",75.18,0,0],["2026-06-24","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",49.53,0,0],["2026-06-24","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",25.92,0,0],["2026-06-24","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",76.34,78.44,0],["2026-06-24","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",57.79,0,0],["2026-06-24","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",45.57,0,0],["2026-06-25","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",83.3,359.25,0],["2026-06-25","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",64.06,477.35,0],["2026-06-25","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",71.51,0,0],["2026-06-25","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",49.91,0,0],["2026-06-25","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",42.67,0,0],["2026-06-25","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",65.5,0,0],["2026-06-25","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",41.87,0,0],["2026-06-25","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",24.84,0,0],["2026-06-25","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",75.45,0,0],["2026-06-25","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",57.14,0,0],["2026-06-25","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",48.38,141.1,0],["2026-06-26","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",85.01,0,0],["2026-06-26","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",51.84,380.99,0],["2026-06-26","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",67.89,0,0],["2026-06-26","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",52.23,0,0],["2026-06-26","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",50.89,0,0],["2026-06-26","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",66.8,0,0],["2026-06-26","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",36.51,0,0],["2026-06-26","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",26.31,0,0],["2026-06-26","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",79.26,1393,0],["2026-06-26","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",51.76,66.6,0],["2026-06-26","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",53.24,1304.41,0],["2026-06-27","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",90.87,0,0],["2026-06-27","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",49.03,0,0],["2026-06-27","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",86.73,0,0],["2026-06-27","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",59.09,0,0],["2026-06-27","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",45.6,0,0],["2026-06-27","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",76.24,0,0],["2026-06-27","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",53.03,0,0],["2026-06-27","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",22.68,0,0],["2026-06-27","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",86.45,0,0],["2026-06-27","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",53.65,0,0],["2026-06-27","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",39.28,0,0],["2026-06-28","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",46.4,0,0],["2026-06-28","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",38.85,0,0],["2026-06-28","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",35.3,0,0],["2026-06-28","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",34.46,0,0],["2026-06-28","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",35.86,0,0],["2026-06-28","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",36.44,0,0],["2026-06-28","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",19.14,0,0],["2026-06-28","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",18.31,0,0],["2026-06-28","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",40.57,657.46,0],["2026-06-28","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",36.03,318.17,0],["2026-06-28","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",36.79,0,0],["2026-06-29","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",84.53,0,0],["2026-06-29","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",55.72,274.82,0],["2026-06-29","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",57.79,0,0],["2026-06-29","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",32.57,0,0],["2026-06-29","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",42.76,0,0],["2026-06-29","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",61.42,0,0],["2026-06-29","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",43.8,0,0],["2026-06-29","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",28.11,0,0],["2026-06-29","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",72.25,0,0],["2026-06-29","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",50.64,0,0],["2026-06-29","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",37.22,0,0],["2026-06-30","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",111.97,0,0],["2026-06-30","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",73.66,445.28,0],["2026-06-30","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",109.31,0,0],["2026-06-30","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",85.03,0,0],["2026-06-30","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",55.39,617.84,0],["2026-06-30","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",117.71,0,0],["2026-06-30","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",73.63,0,0],["2026-06-30","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",43.89,0,0],["2026-06-30","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",94.39,1235.68,0],["2026-06-30","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",71.48,0,0],["2026-06-30","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",58.39,1586.58,0],["2026-07-01","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",101.51,0,0],["2026-07-01","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",66.06,565.53,0],["2026-07-01","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",99.23,0,0],["2026-07-01","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",82.63,0,0],["2026-07-01","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",56.66,0,0],["2026-07-01","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",98.9,0,0],["2026-07-01","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",66.17,0,0],["2026-07-01","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",24.82,0,0],["2026-07-01","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",92.48,0,0],["2026-07-01","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",74.94,0,0],["2026-07-01","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",62.22,0,0],["2026-07-02","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",87.4,276.64,0],["2026-07-02","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",56.57,0,0],["2026-07-02","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",83.21,0,0],["2026-07-02","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",69.18,0,0],["2026-07-02","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",48.93,0,0],["2026-07-02","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",78.38,0,0],["2026-07-02","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",45.68,0,0],["2026-07-02","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",20.37,0,0],["2026-07-02","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",82.84,1252.8,0],["2026-07-02","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",59.04,0,0],["2026-07-02","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",53.84,636,0],["2026-07-03","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",96.59,1077.27,0],["2026-07-03","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",67.09,0,0],["2026-07-03","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",77.41,0,0],["2026-07-03","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",54.9,0,0],["2026-07-03","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",54.79,750.75,0],["2026-07-03","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",77.12,0,0],["2026-07-03","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",45.87,0,0],["2026-07-03","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",17.13,0,0],["2026-07-03","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",89.04,0,0],["2026-07-03","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",63.68,0,0],["2026-07-03","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",56.07,0,0],["2026-07-04","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",99.86,0,0],["2026-07-04","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",61.78,0,0],["2026-07-04","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",94.78,0,0],["2026-07-04","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",60.5,0,0],["2026-07-04","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",54.12,1063.52,0],["2026-07-04","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",89.31,0,0],["2026-07-04","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",55.42,0,0],["2026-07-04","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",17.98,0,0],["2026-07-04","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",86.66,0,0],["2026-07-04","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",63.4,0,0],["2026-07-04","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",44.22,0,0],["2026-07-05","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",93.38,328,0],["2026-07-05","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",69.98,0,0],["2026-07-05","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",52.26,0,0],["2026-07-05","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",46.55,0,0],["2026-07-05","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",58.97,0,0],["2026-07-05","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",46.41,0,0],["2026-07-05","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",39.67,0,0],["2026-07-05","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",18.23,0,0],["2026-07-05","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",84.26,946.8,0],["2026-07-05","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",68.47,0,0],["2026-07-05","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",59.1,0,0],["2026-07-06","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",89.54,0,0],["2026-07-06","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",65.45,0,0],["2026-07-06","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",102.85,0,0],["2026-07-06","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",78.62,0,0],["2026-07-06","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",47.58,424.66,0],["2026-07-06","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",101.85,0,0],["2026-07-06","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",56.36,0,0],["2026-07-06","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",24.61,0,0],["2026-07-06","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",84.12,2953.93,0],["2026-07-06","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",61.1,903.07,0],["2026-07-06","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",49.34,2361.04,0],["2026-07-07","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",89.35,164.87,0],["2026-07-07","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",58.39,0,0],["2026-07-07","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",95.72,0,0],["2026-07-07","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",75.73,0,0],["2026-07-07","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",50.25,0,0],["2026-07-07","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",110.34,0,0],["2026-07-07","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",67.07,0,0],["2026-07-07","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",25.76,0,0],["2026-07-07","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",83.65,0,0],["2026-07-07","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",61.04,0,0],["2026-07-07","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",49.09,0,0],["2026-07-08","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",96.2,270.62,0],["2026-07-08","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",61.51,0,0],["2026-07-08","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",84.57,0,0],["2026-07-08","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",62.29,0,0],["2026-07-08","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",52.33,0,0],["2026-07-08","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",82.89,0,0],["2026-07-08","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",50.85,0,0],["2026-07-08","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",20.71,0,0],["2026-07-08","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",82.66,1373.91,0],["2026-07-08","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",62.16,0,0],["2026-07-08","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",49.81,0,0],["2026-07-09","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",86.83,567.14,0],["2026-07-09","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",57.47,0,0],["2026-07-09","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",68.82,0,0],["2026-07-09","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",48.81,0,0],["2026-07-09","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",45.44,0,0],["2026-07-09","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",73.27,0,0],["2026-07-09","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",45,0,0],["2026-07-09","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",18.07,0,0],["2026-07-09","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",73.89,0,0],["2026-07-09","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",55.98,0,0],["2026-07-09","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",48.06,0,0],["2026-07-10","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",86.25,142.27,0],["2026-07-10","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",60.87,0,0],["2026-07-10","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",72.19,0,0],["2026-07-10","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",53.1,0,0],["2026-07-10","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",46.78,0,0],["2026-07-10","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",68.32,0,0],["2026-07-10","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",46.8,0,0],["2026-07-10","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",17.4,0,0],["2026-07-10","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",72.31,0,0],["2026-07-10","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",57.79,0,0],["2026-07-10","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",45.77,0,0],["2026-07-11","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",85.5,0,0],["2026-07-11","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",46.29,0,0],["2026-07-11","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",80.76,0,0],["2026-07-11","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",54.15,0,0],["2026-07-11","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",46.71,0,0],["2026-07-11","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",76.09,0,0],["2026-07-11","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",43.76,0,0],["2026-07-11","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",14.97,0,0],["2026-07-11","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",75.45,0,0],["2026-07-11","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",51.74,0,0],["2026-07-11","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",46.7,1234.59,0],["2026-07-12","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",103.07,1745.34,0],["2026-07-12","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",70.87,0,0],["2026-07-12","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",66.95,0,0],["2026-07-12","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",60.32,0,0],["2026-07-12","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",53.35,0,0],["2026-07-12","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",64.63,0,0],["2026-07-12","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",46.06,0,0],["2026-07-12","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",20.73,0,0],["2026-07-12","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",85.23,0,0],["2026-07-12","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",67.48,0,0],["2026-07-12","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",58.33,305.46,0],["2026-07-13","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",81.22,8512.98,0],["2026-07-13","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",60.85,0,0],["2026-07-13","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",82.08,0,0],["2026-07-13","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",63.01,0,0],["2026-07-13","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",49,0,0],["2026-07-13","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",85.06,0,0],["2026-07-13","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",52.73,0,0],["2026-07-13","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",20.04,0,0],["2026-07-13","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",83.49,0,0],["2026-07-13","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",43.74,59.19,0],["2026-07-13","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",55.43,0,0],["2026-07-14","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",88.54,0,0],["2026-07-14","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",58.29,0,0],["2026-07-14","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",99.25,0,0],["2026-07-14","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",76.69,0,0],["2026-07-14","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",49.97,0,0],["2026-07-14","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",105.97,0,0],["2026-07-14","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",67.1,0,0],["2026-07-14","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",26.9,0,0],["2026-07-14","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",77.87,311.34,0],["2026-07-14","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",56.44,0,0],["2026-07-14","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",47.66,0,0],["2026-07-15","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",90.89,415.15,0],["2026-07-15","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",58.97,0,0],["2026-07-15","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",72.07,0,0],["2026-07-15","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",61.96,0,0],["2026-07-15","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",49.8,576.52,0],["2026-07-15","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",80.81,0,0],["2026-07-15","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",51.21,0,0],["2026-07-15","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",20.81,0,0],["2026-07-15","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",84.36,0,0],["2026-07-15","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",61.26,0,0],["2026-07-15","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",50.66,0,0],["2026-07-16","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",86.48,257.58,0],["2026-07-16","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",57.33,0,0],["2026-07-16","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",76.6,0,0],["2026-07-16","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",55.77,0,0],["2026-07-16","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",50.81,0,0],["2026-07-16","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",72.71,0,0],["2026-07-16","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",41.16,0,0],["2026-07-16","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",18.98,0,0],["2026-07-16","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",74.01,0,0],["2026-07-16","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",63.75,0,0],["2026-07-16","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",47.31,64.82,0],["2026-07-17","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",85.13,635.07,0],["2026-07-17","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",59.13,0,0],["2026-07-17","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",79.82,0,0],["2026-07-17","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",51.18,0,0],["2026-07-17","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",49.92,0,0],["2026-07-17","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",72.08,0,0],["2026-07-17","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",49.29,0,0],["2026-07-17","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",16.57,0,0],["2026-07-17","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",76.04,0,0],["2026-07-17","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",61.09,3035.47,0],["2026-07-17","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",46.19,0,0],["2026-07-18","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",93.54,0,0],["2026-07-18","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",53.52,0,0],["2026-07-18","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",79.49,0,0],["2026-07-18","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",49.91,0,0],["2026-07-18","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",45.22,110.34,0],["2026-07-18","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",76.87,0,0],["2026-07-18","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",40.47,0,0],["2026-07-18","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",15.54,0,0],["2026-07-18","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",77.36,1629.7,0],["2026-07-18","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",66.16,4606.39,0],["2026-07-18","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",43.59,0,0],["2026-07-19","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",104.78,0,0],["2026-07-19","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",71.12,0,0],["2026-07-19","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",54.6,0,0],["2026-07-19","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",55.71,0,0],["2026-07-19","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",58.49,110.34,0],["2026-07-19","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",60.84,0,0],["2026-07-19","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",41.38,0,0],["2026-07-19","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",20.15,0,0],["2026-07-19","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",84.36,721.19,0],["2026-07-19","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",73.39,0,0],["2026-07-19","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",60.63,0,0],["2026-07-20","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",92.05,1834.93,0],["2026-07-20","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",58.13,0,0],["2026-07-20","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",92.45,0,0],["2026-07-20","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",63.04,0,0],["2026-07-20","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",58.65,1141.22,0],["2026-07-20","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",86.16,0,0],["2026-07-20","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",49.35,0,0],["2026-07-20","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",21.01,0,0],["2026-07-20","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",91.23,0,0],["2026-07-20","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",83.97,793.64,0],["2026-07-20","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",54.08,0,0],["2026-07-21","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",95.69,490.36,0],["2026-07-21","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",60.26,0,0],["2026-07-21","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",92.89,0,0],["2026-07-21","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",71.41,0,0],["2026-07-21","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",54.69,614,0],["2026-07-21","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",94.88,0,0],["2026-07-21","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",54.66,0,0],["2026-07-21","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",23.91,0,0],["2026-07-21","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",93.02,2101.67,0],["2026-07-21","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",66.28,0,0],["2026-07-21","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",54.26,0,0],["2026-07-22","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",83.06,2699.43,0],["2026-07-22","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",54.79,0,0],["2026-07-22","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",96.37,0,0],["2026-07-22","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",56.59,0,0],["2026-07-22","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",48.68,654.22,0],["2026-07-22","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",80.23,0,0],["2026-07-22","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",54.17,0,0],["2026-07-22","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",18.96,0,0],["2026-07-22","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",71.22,187.84,0],["2026-07-22","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",55.91,329.22,0],["2026-07-22","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",45.86,0,0],["2026-07-23","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",82.17,1106.91,0],["2026-07-23","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",55.58,383.25,0],["2026-07-23","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",65.16,0,0],["2026-07-23","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",62.08,0,0],["2026-07-23","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",42.57,0,0],["2026-07-23","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",72.21,0,0],["2026-07-23","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",45.07,0,0],["2026-07-23","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",17.11,0,0],["2026-07-23","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",69.37,0,0],["2026-07-23","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",49.27,704.75,0],["2026-07-23","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",45.64,0,0],["2026-07-24","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",22.89,0,0],["2026-07-24","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",18.11,0,0],["2026-07-24","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",32.38,0,0],["2026-07-24","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",15.05,0,0],["2026-07-24","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",16.59,883.62,0],["2026-07-24","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",24.46,0,0],["2026-07-24","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",16.5,0,0],["2026-07-24","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",6.82,0,0],["2026-07-24","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",26.71,0,0],["2026-07-24","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",16.93,2528.65,0],["2026-07-24","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",16.85,0,0],["2026-07-25","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",0,357.21,0],["2026-07-25","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",0,0,0],["2026-07-25","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",0,0,0],["2026-07-25","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",0,0,0],["2026-07-25","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",0,0,0],["2026-07-25","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",0.01,0,0],["2026-07-25","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",0,0,0],["2026-07-25","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",0.03,0,0],["2026-07-25","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",0,0,0],["2026-07-25","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",0,0,0],["2026-07-25","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",0,0,0],["2026-07-26","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",0,0,0],["2026-07-26","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",0,0,0],["2026-07-26","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",0,0,0],["2026-07-26","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",0,0,0],["2026-07-26","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",0,0,0],["2026-07-27","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",88.95,0,0],["2026-07-27","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",60.62,0,0],["2026-07-27","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",95.06,0,0],["2026-07-27","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",80.63,0,0],["2026-07-27","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",44.78,0,0],["2026-07-27","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",122.87,0,0],["2026-07-27","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",77.87,0,0],["2026-07-27","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",28.17,0,0],["2026-07-27","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",78.81,225.07,0],["2026-07-27","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",51.73,0,0],["2026-07-27","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",43.6,0,0],["2026-07-28","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",139.08,0,0],["2026-07-28","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",77.46,0,0],["2026-07-28","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",104.93,0,0],["2026-07-28","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",104.72,0,0],["2026-07-28","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",73.03,705.18,0],["2026-07-28","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",128.02,0,0],["2026-07-28","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",86.53,0,0],["2026-07-28","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",33.3,0,0],["2026-07-28","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",113.4,0,0],["2026-07-28","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",83.81,473,0],["2026-07-28","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",69.53,0,0],["2026-07-29","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",104.05,1629.9,0],["2026-07-29","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",13.29,231.42,0],["2026-07-29","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",81.05,0,0],["2026-07-29","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",56.56,0,0],["2026-07-29","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",56.94,0,0],["2026-07-29","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",84.35,0,0],["2026-07-29","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",47.35,0,0],["2026-07-29","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",21.01,0,0],["2026-07-29","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",83.68,0,0],["2026-07-29","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",77.51,2199.4,0],["2026-07-29","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",64.68,0,0],["2026-07-30","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",95,0,0],["2026-07-30","Meta","CAMPANHA 4_VENDAS_TELA SHADE","Tela Shade",0,0,0],["2026-07-30","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",76.76,0,0],["2026-07-30","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",48.24,0,0],["2026-07-30","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",53.37,0,0],["2026-07-30","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",71.06,0,0],["2026-07-30","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",48.62,0,0],["2026-07-30","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",21.89,0,0],["2026-07-30","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",92.14,0,0],["2026-07-30","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",78.63,2984.91,0],["2026-07-30","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",58.72,0,0],["2026-07-31","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",90.47,0,0],["2026-07-31","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",100,0,0],["2026-07-31","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",71.44,0,0],["2026-07-31","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",62.1,157.25,0],["2026-07-31","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",73.02,0,0],["2026-07-31","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",44.66,0,0],["2026-07-31","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",18.64,0,0],["2026-07-31","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",91.86,217.48,0],["2026-07-31","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",65.68,0,0],["2026-07-31","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",56.67,0,0],["2026-08-01","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",111.03,418.41,0],["2026-08-01","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",96.74,0,0],["2026-08-01","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",57.86,0,0],["2026-08-01","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",58.35,0,0],["2026-08-01","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",79.08,0,0],["2026-08-01","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",44.21,0,0],["2026-08-01","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",16.27,0,0],["2026-08-01","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",98.79,0,0],["2026-08-01","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",62.34,0,0],["2026-08-01","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",56.07,0,0],["2026-08-02","Meta","CAMPANHA 03 - VENDAS - CK300 PISCINA","Piscina CK300",103.91,0,0],["2026-08-02","Meta","LONA PARA TATAME SOB MEDIDA","Tatame",58.27,0,0],["2026-08-02","Meta","CAMPANHA-CONVERSÃO-CALL-CAPA-PISCINA-SOB-MEDIDA","Outros/Geral",62.03,0,0],["2026-08-02","Meta","CAMPANHA-CONVERSÃO-CAPAS-TÉRMICAS","Outros/Geral",62.83,0,0],["2026-08-02","Meta","CAMPANHA-CALL-EVENTOS","Outros/Geral",59.69,0,0],["2026-08-02","Meta","CAMPANHA-CONVERSÃO-CALL-LONA-CAMINHÃO","Outros/Geral",52.25,0,0],["2026-08-02","Meta","CAMPANHA-CONVERSÃO-GEOMEMBRANA-CALL","Outros/Geral",23.53,0,0],["2026-08-02","Meta","CAMPANHA-VENDAS-LONA-TATAME-LV","Tatame",87.88,0,0],["2026-08-02","Meta","CAMPANHA-VENDAS-LONA-CAMINHÃO-LV","Outros/Geral",71.84,728.93,0],["2026-08-02","Meta","TELA SOMBREAMENTO SHADE SAIL - VENDAS","Tela Shade",59.84,0,0]];
+var CURVA_ABC = [
+  ["Capa de Piscina CK300 (produto real)", 6241691.62, 31.71, 224, "piscina-ck300"],
+  ["CK300 Promocional (sem marca CK)", 2031192.08, 10.32, 102, "outros"],
+  ["Lona CK300 Cinza x Preta (uso geral/industrial)", 1046888.43, 5.32, 34, "outros"],
+  ["Lona CK300 Cobertura", 610494.20, 3.10, 110, "outros"],
+  ["Lona CK300 Azul (uso geral, não capa)", 174289.96, 0.89, 112, "outros"],
+  ["Lona CK300 Tanque/Lago (tipo geomembrana)", 156267.70, 0.79, 64, "outros"],
+  ["Lona CK300 outros (residual real)", 131299.49, 0.67, 56, "outros"],
+  ["Lona CK300 Translúcida (não-capa)", 95173.53, 0.48, 38, "outros"],
+  ["Lona CK300 Branca (uso geral)", 84662.05, 0.43, 60, "outros"],
+  ["Lona CK300 Verde (uso geral)", 40920.28, 0.21, 41, "outros"],
+  ["Lona CK300 Escorregador (playground)", 44671.82, 0.23, 25, "outros"],
+  ["Lona CK300 Caminhão", 30610.58, 0.16, 33, "outros"],
+  ["Lona CK300 Preta (uso geral)", 5398.45, 0.03, 13, "outros"],
+  ["Lona CK300 Azul x Branca", 4707.68, 0.02, 8, "outros"],
+  ["Tela Shade Sombreamento (produto real)", 1550897.89, 7.88, 182, "tela-shade"],
+  ["Tela Lona Shade Lux (impermeável — produto diferente)", 412659.33, 2.10, 239, "outros"],
+  ["CKP500 (Polietileno) — 100% capa de piscina, sem mistura", 1451349.40, 7.37, 47, "ckp500"],
+  ["CK500 (Capa de Segurança, produto real)", 622930.82, 3.16, 75, "ck500"],
+  ["CK500 Lona de Reposição/Reparo", 88444.16, 0.45, 35, "outros"],
+  ["Lona p/ Cobertura/Eventos", 535065.80, 2.72, 91, "outros"],
+  ["Lona TD1000/Blackout", 472171.83, 2.40, 280, "outros"],
+  ["Lona/Tela p/ Caminhão", 406948.60, 2.07, 128, "outros"],
+  ["Capa Térmica p/ Piscina", 393286.47, 2.00, 167, "capa-termica"],
+  ["Capa Caixa d'Água", 378924.54, 1.92, 20, "outros"],
+  ["Cabo de Aço (rolos/metragem)", 54840.30, 0.28, 36, "outros"],
+  ["Kits de Fixação Capa Piscina", 53555.72, 0.27, 45, "outros"],
+  ["Capas Diversas Menores", 47183.60, 0.24, 45, "outros"],
+  ["Tecidos Diversos (confecção, não-lona)", 30628.92, 0.16, 116, "outros"],
+  ["Piso Moeda Borracha Antiderrapante", 15502.16, 0.08, 10, "outros"],
+  ["Avental Industrial (solda)", 13773.75, 0.07, 12, "outros"],
+  ["Colchonete/Tapete Camping", 11029.37, 0.06, 16, "outros"],
+  ["Estacas e Fitas de Marcação", 7813.53, 0.04, 7, "outros"],
+  ["Manutenção Piscina (químicos/limpeza)", 6456.49, 0.03, 14, "outros"],
+  ["Extensores Elásticos", 5478.65, 0.03, 18, "outros"],
+  ["Ferramentas Manuais", 1780.11, 0.01, 7, "outros"],
+  ["Vestuário e Uso Pessoal (fora do core)", 1670.85, 0.01, 7, "outros"],
+  ["Eletrônicos/Diversos (fora do core)", 446.44, 0.00, 9, "outros"],
+  ["Outros diversos (residual final, itens únicos)", 92475.62, 0.47, 99, "outros"],
+  ["CK300 Blackout", 292957.93, 1.49, 70, "outros"],
+  ["Cortina Industrial", 281682.02, 1.43, 55, "outros"],
+  ["Acessórios Tenda/Expedição", 266228.02, 1.35, 118, "outros"],
+  ["Piso de Barraca", 201030.32, 1.02, 47, "outros"],
+  ["Slackline", 200864.62, 1.02, 12, "outros"],
+  ["Tela Para Piscina (sem marca)", 171519.51, 0.87, 69, "outros"],
+  ["Tatame/CK600", 151954.39, 0.77, 96, "tatame"],
+  ["Lona Geomembrana", 149268.81, 0.76, 57, "outros"],
+  ["Tela Sombreamento (agro/garagem)", 139758.88, 0.71, 119, "outros"],
+  ["Lona Lowick", 105902.16, 0.54, 47, "outros"],
+  ["Lona Encerado", 104310.12, 0.53, 49, "outros"],
+  ["Lona genérica (CK750 etc.)", 54652.67, 0.28, 63, "outros"],
+  ["Lona CK400", 51949.02, 0.26, 61, "outros"],
+  ["Tela Preta (fundo de palco)", 39501.13, 0.20, 30, "outros"],
+  ["Manta Geotêxtil", 17445.68, 0.09, 5, "outros"],
+  ["Tela Retrátil", 17232.21, 0.09, 13, "outros"]
+]
+;
+// ---------- helpers ----------
+var fmtBRL0 = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+var fmtBRL2 = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 2 });
+var fmtNum0 = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
+var fmtPct1 = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
+
+function parseDate(s) { return new Date(s + 'T00:00:00'); }
+function fmtDateShort(s) { var d = parseDate(s); return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }); }
+
+var MAXDATE_STR = CAMPAIGN_DATA.reduce(function (m, r) { return r[0] > m ? r[0] : m; }, CAMPAIGN_DATA[0][0]);
+var MAXDATE = parseDate(MAXDATE_STR);
+
+function diffDays(dateStr) { return Math.round((MAXDATE - parseDate(dateStr)) / 86400000); }
+
+var PRODUCT_LABEL = {
+  'Piscina CK300': 'Capa de Piscina CK300 (produto real)',
+  'CK500 (Segurança)': 'CK500 — Capa de Segurança (produto real)',
+  'Tela Shade': 'Tela Shade — Sombreamento (produto real)',
+  'Capa Térmica': 'Capa Térmica p/ Piscina',
+  'Tatame': 'Tatame / CK600',
+  'Outros/Geral': 'Outros / não classificado por linha'
+};
+var PRODUCT_COLOR_VAR = {
+  'Piscina CK300': '--series-1',
+  'CK500 (Segurança)': '--series-2',
+  'Tela Shade': '--series-3',
+  'Capa Térmica': '--series-4',
+  'Tatame': '--series-5',
+  'Outros/Geral': '--series-gray'
+};
+var CANAL_COLOR_VAR = { Google: '--series-1', Meta: '--series-2' };
+var PRODUTO_KEYS = ['Piscina CK300', 'CK500 (Segurança)', 'Tela Shade', 'Capa Térmica', 'Tatame', 'Outros/Geral'];
+
+function cssVar(name) {
+  return getComputedStyle(document.querySelector('.viz-root')).getPropertyValue(name).trim();
+}
+
+// ---------- state ----------
+var state = { days: 30, canal: 'all', produto: 'all', campanha: 'all' };
+
+// campaigns grouped by canal, sorted by total gasto desc (computed once)
+var campaignsByCanal = (function () {
+  var totals = {};
+  CAMPAIGN_DATA.forEach(function (r) {
+    var k = r[1] + '|' + r[2];
+    if (!totals[k]) totals[k] = { canal: r[1], campanha: r[2], gasto: 0 };
+    totals[k].gasto += r[4];
+  });
+  var byCanal = { Google: [], Meta: [] };
+  Object.keys(totals).forEach(function (k) { byCanal[totals[k].canal].push(totals[k]); });
+  byCanal.Google.sort(function (a, b) { return b.gasto - a.gasto; });
+  byCanal.Meta.sort(function (a, b) { return b.gasto - a.gasto; });
+  return byCanal;
+})();
+
+// ---------- filtering ----------
+function filteredRows(opts) {
+  opts = opts || {};
+  var days = opts.days !== undefined ? opts.days : state.days;
+  var canal = opts.canal !== undefined ? opts.canal : state.canal;
+  var produto = opts.produto !== undefined ? opts.produto : state.produto;
+  var campanha = opts.campanha !== undefined ? opts.campanha : state.campanha;
+  return CAMPAIGN_DATA.filter(function (r) {
+    if (diffDays(r[0]) >= days) return false;
+    if (canal !== 'all' && r[1] !== canal) return false;
+    if (produto !== 'all' && r[3] !== produto) return false;
+    if (campanha !== 'all' && r[2] !== campanha) return false;
+    return true;
+  });
+}
+
+function computeTotals(rows) {
+  var gasto = 0, receita = 0, cliques = 0;
+  rows.forEach(function (r) { gasto += r[4]; receita += r[5]; cliques += r[6]; });
+  return { gasto: gasto, receita: receita, cliques: cliques, roas: gasto > 0 ? receita / gasto : null, cpc: cliques > 0 ? gasto / cliques : null };
+}
+
+function groupBy(rows, keyFn, labelFn, colorFn) {
+  var m = new Map();
+  rows.forEach(function (r) {
+    var k = keyFn(r);
+    if (!m.has(k)) m.set(k, { key: k, label: labelFn(k, r), color: colorFn(k, r), gasto: 0, receita: 0, cliques: 0 });
+    var o = m.get(k);
+    o.gasto += r[4]; o.receita += r[5]; o.cliques += r[6];
+  });
+  var arr = Array.from(m.values());
+  arr.forEach(function (o) { o.roas = o.gasto > 0 ? o.receita / o.gasto : null; o.cpc = o.cliques > 0 ? o.gasto / o.cliques : null; });
+  arr.sort(function (a, b) { return b.gasto - a.gasto; });
+  return arr;
+}
+
+function niceMax(n) {
+  if (n <= 0) return 1;
+  var p = Math.pow(10, Math.floor(Math.log10(n)));
+  var f = n / p;
+  var nf = f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10;
+  return nf * p;
+}
+
+// ---------- filter UI population ----------
+function populateProdutoFilter() {
+  var sel = document.getElementById('filterProduto');
+  var html = '<option value="all">Todos os produtos</option>';
+  PRODUTO_KEYS.forEach(function (k) { html += '<option value="' + k + '">' + PRODUCT_LABEL[k] + '</option>'; });
+  sel.innerHTML = html;
+  sel.value = state.produto;
+}
+
+function populateCampanhaFilter() {
+  var sel = document.getElementById('filterCampanha');
+  var html = '<option value="all">Todas</option>';
+  if (state.canal === 'all' || state.canal === 'Google') {
+    if (campaignsByCanal.Google.length) {
+      html += '<optgroup label="Google Ads">';
+      campaignsByCanal.Google.forEach(function (c) { html += '<option value="' + c.campanha + '">' + c.campanha + '</option>'; });
+      html += '</optgroup>';
+    }
+  }
+  if (state.canal === 'all' || state.canal === 'Meta') {
+    if (campaignsByCanal.Meta.length) {
+      html += '<optgroup label="Meta Ads">';
+      campaignsByCanal.Meta.forEach(function (c) { html += '<option value="' + c.campanha + '">' + c.campanha + '</option>'; });
+      html += '</optgroup>';
+    }
+  }
+  sel.innerHTML = html;
+  // keep current campanha selection if still valid, else reset
+  var stillValid = state.campanha === 'all' || Array.prototype.some.call(sel.options, function (o) { return o.value === state.campanha; });
+  if (!stillValid) state.campanha = 'all';
+  sel.value = state.campanha;
+}
+
+// ---------- KPI tiles ----------
+function renderKPIs() {
+  var rows = filteredRows();
+  var t = computeTotals(rows);
+  var tiles = [
+    { label: 'Gasto (Google + Meta)', value: fmtBRL0.format(t.gasto) },
+    { label: 'Receita rastreada (pixel)', value: fmtBRL0.format(t.receita) },
+    { label: 'ROAS agregado', value: t.roas === null ? '—' : (t.roas.toFixed(2) + 'x'), cls: t.roas === null ? '' : (t.roas >= 1 ? 'good' : 'bad') },
+    { label: 'Cliques', value: fmtNum0.format(t.cliques) },
+    { label: 'Custo por clique (CPC)', value: t.cpc === null ? '—' : fmtBRL2.format(t.cpc) }
+  ];
+  var el = document.getElementById('kpiRow');
+  el.innerHTML = tiles.map(function (tile) {
+    return '<div class="kpi-tile"><div class="label">' + tile.label + '</div><div class="value">' + tile.value + '</div>' +
+      (tile.cls ? '<div class="delta ' + tile.cls + '">' + (tile.cls === 'good' ? '▲ acima do ponto de equilíbrio' : '▼ abaixo do ponto de equilíbrio') + '</div>' : '<div class="delta">&nbsp;</div>') +
+      '</div>';
+  }).join('');
+}
+
+// ---------- shared tooltip ----------
+function ensureTooltip(container) {
+  var tip = container.querySelector('.tooltip');
+  if (!tip) {
+    tip = document.createElement('div');
+    tip.className = 'tooltip';
+    container.appendChild(tip);
+  }
+  return tip;
+}
+
+// ---------- time series chart (SVG line, gasto vs receita) ----------
+function renderTimeSeries() {
+  var container = document.getElementById('timeSeriesWrap');
+  var rows = filteredRows();
+  var days = state.days;
+  var dateList = [];
+  for (var i = days - 1; i >= 0; i--) {
+    var d = new Date(MAXDATE.getTime() - i * 86400000);
+    dateList.push(d.toISOString().slice(0, 10));
+  }
+  var byDate = {};
+  dateList.forEach(function (d) { byDate[d] = { gasto: 0, receita: 0, cliques: 0 }; });
+  rows.forEach(function (r) { if (byDate[r[0]]) { byDate[r[0]].gasto += r[4]; byDate[r[0]].receita += r[5]; byDate[r[0]].cliques += r[6]; } });
+  var gastoArr = dateList.map(function (d) { return byDate[d].gasto; });
+  var receitaArr = dateList.map(function (d) { return byDate[d].receita; });
+
+  var W = 1000, H = 300, padL = 56, padR = 16, padT = 16, padB = 30;
+  var innerW = W - padL - padR, innerH = H - padT - padB;
+  var maxV = niceMax(Math.max.apply(null, gastoArr.concat(receitaArr)) * 1.05 || 1);
+  var n = dateList.length;
+  function x(i) { return padL + (n === 1 ? 0 : i * innerW / (n - 1)); }
+  function y(v) { return padT + innerH - (v / maxV) * innerH; }
+
+  function pathFor(arr) {
+    return arr.map(function (v, i) { return (i === 0 ? 'M' : 'L') + x(i).toFixed(1) + ',' + y(v).toFixed(1); }).join(' ');
+  }
+
+  var gridLines = '';
+  var ticks = [0, 0.25, 0.5, 0.75, 1];
+  ticks.forEach(function (t) {
+    var yy = padT + innerH - t * innerH;
+    gridLines += '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + yy.toFixed(1) + '" y2="' + yy.toFixed(1) + '" stroke="var(--gridline)" stroke-width="1"/>';
+    gridLines += '<text x="' + (padL - 8) + '" y="' + (yy + 4).toFixed(1) + '" text-anchor="end" font-size="10.5" fill="var(--text-muted)">' + fmtCompact(t * maxV) + '</text>';
+  });
+
+  // x-axis labels: show ~6 evenly spaced dates
+  var xLabels = '';
+  var step = Math.max(1, Math.round(n / 6));
+  for (var i2 = 0; i2 < n; i2 += step) {
+    xLabels += '<text x="' + x(i2).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="10.5" fill="var(--text-muted)">' + fmtDateShort(dateList[i2]) + '</text>';
+  }
+
+  var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="300" preserveAspectRatio="none" style="display:block;overflow:visible;">' +
+    gridLines +
+    '<path d="' + pathFor(gastoArr) + '" fill="none" stroke="var(--series-1)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>' +
+    '<path d="' + pathFor(receitaArr) + '" fill="none" stroke="var(--series-2)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>' +
+    xLabels +
+    '<line id="tsCrosshair" x1="0" x2="0" y1="' + padT + '" y2="' + (padT + innerH) + '" stroke="var(--baseline)" stroke-width="1" style="display:none"/>' +
+    '<circle id="tsDotGasto" r="4.5" fill="var(--series-1)" stroke="var(--surface-1)" stroke-width="2" style="display:none"/>' +
+    '<circle id="tsDotReceita" r="4.5" fill="var(--series-2)" stroke="var(--surface-1)" stroke-width="2" style="display:none"/>' +
+    '<rect id="tsHitLayer" x="' + padL + '" y="' + padT + '" width="' + innerW + '" height="' + innerH + '" fill="transparent"/>' +
+    '</svg>';
+
+  container.innerHTML = svg;
+  var tip = ensureTooltip(container);
+  var svgEl = container.querySelector('svg');
+  var hit = container.querySelector('#tsHitLayer');
+  var crosshair = container.querySelector('#tsCrosshair');
+  var dotG = container.querySelector('#tsDotGasto');
+  var dotR = container.querySelector('#tsDotReceita');
+
+  function handleMove(evt) {
+    var pt = svgEl.createSVGPoint();
+    var rect = svgEl.getBoundingClientRect();
+    var clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+    var relX = (clientX - rect.left) / rect.width * W;
+    var idx = Math.round((relX - padL) / (innerW / (n - 1 || 1)));
+    idx = Math.max(0, Math.min(n - 1, idx));
+    var xx = x(idx);
+    crosshair.setAttribute('x1', xx); crosshair.setAttribute('x2', xx); crosshair.style.display = '';
+    dotG.setAttribute('cx', xx); dotG.setAttribute('cy', y(gastoArr[idx])); dotG.style.display = '';
+    dotR.setAttribute('cx', xx); dotR.setAttribute('cy', y(receitaArr[idx])); dotR.style.display = '';
+    var roasDay = gastoArr[idx] > 0 ? (receitaArr[idx] / gastoArr[idx]) : null;
+    tip.innerHTML = '<div style="margin-bottom:4px;font-weight:600;">' + fmtDateShort(dateList[idx]) + '</div>' +
+      '<div class="row"><span><span class="key" style="background:var(--series-1)"></span>Gasto</span><strong>' + fmtBRL0.format(gastoArr[idx]) + '</strong></div>' +
+      '<div class="row"><span><span class="key" style="background:var(--series-2)"></span>Receita</span><strong>' + fmtBRL0.format(receitaArr[idx]) + '</strong></div>' +
+      '<div class="row"><span>ROAS do dia</span><strong>' + (roasDay === null ? '—' : roasDay.toFixed(2) + 'x') + '</strong></div>';
+    var cw = container.getBoundingClientRect();
+    var left = (clientX - cw.left) + 14;
+    if (left > cw.width - 170) left = (clientX - cw.left) - 170;
+    tip.style.left = left + 'px';
+    tip.style.top = (y(Math.max(gastoArr[idx], receitaArr[idx])) - 10) + 'px';
+    tip.style.opacity = '1';
+  }
+  function handleLeave() {
+    tip.style.opacity = '0';
+    crosshair.style.display = 'none'; dotG.style.display = 'none'; dotR.style.display = 'none';
+  }
+  hit.addEventListener('mousemove', handleMove);
+  hit.addEventListener('mouseleave', handleLeave);
+  hit.addEventListener('touchmove', handleMove, { passive: true });
+  hit.addEventListener('touchend', handleLeave);
+}
+
+function fmtCompact(v) {
+  if (Math.abs(v) >= 1000) return 'R$ ' + (v / 1000).toFixed(v % 1000 === 0 ? 0 : 1) + 'k';
+  return 'R$ ' + Math.round(v);
+}
+
+// ---------- ROAS bar list (adaptive: by produto, or by campanha within a produto) ----------
+function renderRoasBreakdown() {
+  var titleEl = document.getElementById('roasChartTitle');
+  var subEl = document.getElementById('roasChartSub');
+  var container = document.getElementById('roasChartWrap');
+  var items;
+
+  if (state.produto === 'all') {
+    var rows = filteredRows({ produto: 'all' });
+    items = groupBy(rows,
+      function (r) { return r[3]; },
+      function (k) { return PRODUCT_LABEL[k] || k; },
+      function (k) { return PRODUCT_COLOR_VAR[k] || '--series-gray'; }
+    );
+    titleEl.innerHTML = 'ROAS por linha de produto <span class="badge real">real</span>';
+    subEl.textContent = 'Retorno sobre cada R$1 investido, por linha, no recorte selecionado. Linha pontilhada = ponto de equilíbrio (ROAS 1,0).';
+  } else {
+    var rows2 = filteredRows();
+    items = groupBy(rows2,
+      function (r) { return r[1] + '|' + r[2]; },
+      function (k, r) { return r[2]; },
+      function (k, r) { return CANAL_COLOR_VAR[r[1]] || '--series-gray'; }
+    );
+    titleEl.innerHTML = 'ROAS por campanha — ' + PRODUCT_LABEL[state.produto] + ' <span class="badge real">real</span>';
+    subEl.textContent = 'Campanhas dentro dessa linha, no recorte selecionado. Linha pontilhada = ponto de equilíbrio (ROAS 1,0).';
+  }
+
+  if (!items.length) {
+    container.innerHTML = '<div class="empty-note">Sem dados para esse cruzamento de filtros.</div>';
+    return;
+  }
+
+  var domainMax = niceMax(Math.max.apply(null, items.map(function (o) { return o.roas || 0; })) * 1.15 || 2);
+  if (domainMax < 2) domainMax = 2;
+  var baselinePct = (1 / domainMax) * 100;
+
+  var html = '<div class="barlist">';
+  items.forEach(function (o) {
+    var pct = o.roas === null ? 0 : Math.min(100, (o.roas / domainMax) * 100);
+    var roasLabel = o.roas === null ? 'sem gasto' : o.roas.toFixed(2) + 'x';
+    var roasCls = o.roas === null ? 'roas-nd' : (o.roas >= 1 ? 'roas-pos' : 'roas-neg');
+    var arrow = o.roas === null ? '' : (o.roas >= 1 ? '▲ ' : '▼ ');
+    html += '<div class="row-b" data-key="' + encodeURIComponent(o.key) + '">' +
+      '<div class="rname" title="' + o.label.replace(/"/g, '&quot;') + '">' + o.label + '</div>' +
+      '<div class="track"><div class="fill" style="width:' + pct + '%;background:var(' + o.color + ')"></div>' +
+      '<div class="baseline-mark" style="left:' + baselinePct + '%"></div></div>' +
+      '<div class="rval ' + roasCls + '">' + arrow + roasLabel + '</div>' +
+      '</div>';
+  });
+  html += '</div>';
+  container.innerHTML = html;
+
+  var tip = ensureTooltip(container);
+  container.querySelectorAll('.row-b').forEach(function (rowEl, idx) {
+    var o = items[idx];
+    rowEl.addEventListener('mousemove', function (evt) {
+      var cw = container.getBoundingClientRect();
+      tip.innerHTML = '<div style="margin-bottom:4px;font-weight:600;">' + o.label + '</div>' +
+        '<div class="row"><span>Gasto</span><strong>' + fmtBRL0.format(o.gasto) + '</strong></div>' +
+        '<div class="row"><span>Receita</span><strong>' + fmtBRL0.format(o.receita) + '</strong></div>' +
+        '<div class="row"><span>Cliques</span><strong>' + fmtNum0.format(o.cliques) + '</strong></div>' +
+        '<div class="row"><span>ROAS</span><strong>' + (o.roas === null ? '—' : o.roas.toFixed(2) + 'x') + '</strong></div>';
+      var left = (evt.clientX - cw.left) + 14;
+      if (left > cw.width - 180) left = (evt.clientX - cw.left) - 180;
+      tip.style.left = left + 'px';
+      tip.style.top = (evt.clientY - cw.top - 40) + 'px';
+      tip.style.opacity = '1';
+    });
+    rowEl.addEventListener('mouseleave', function () { tip.style.opacity = '0'; });
+  });
+}
+
+// ---------- campaign detail table ----------
+function renderCampaignTable() {
+  var rows = filteredRows();
+  var grouped = groupBy(rows,
+    function (r) { return r[1] + '|' + r[2] + '|' + r[3]; },
+    function (k, r) { return r[2]; },
+    function (k, r) { return CANAL_COLOR_VAR[r[1]] || '--series-gray'; }
+  );
+  var tbody = document.querySelector('#campaignTable tbody');
+  if (!grouped.length) {
+    tbody.innerHTML = '<tr><td colspan="8" class="empty-note">Sem campanhas para esse cruzamento de filtros.</td></tr>';
+    return;
+  }
+  var withProduto = rows.reduce(function (m, r) { m[r[1] + '|' + r[2] + '|' + r[3]] = r[3]; return m; }, {});
+  tbody.innerHTML = grouped.map(function (o) {
+    var parts = o.key.split('|');
+    var canal = parts[0], produtoLinha = parts.slice(2).join('|');
+    var roasCls = o.roas === null ? 'roas-nd' : (o.roas >= 1 ? 'roas-pos' : 'roas-neg');
+    return '<tr>' +
+      '<td class="strong">' + o.label + '</td>' +
+      '<td>' + canal + '</td>' +
+      '<td>' + (PRODUCT_LABEL[produtoLinha] || produtoLinha) + '</td>' +
+      '<td class="num">' + fmtBRL0.format(o.gasto) + '</td>' +
+      '<td class="num">' + fmtBRL0.format(o.receita) + '</td>' +
+      '<td class="num ' + roasCls + '">' + (o.roas === null ? '—' : o.roas.toFixed(2) + 'x') + '</td>' +
+      '<td class="num">' + fmtNum0.format(o.cliques) + '</td>' +
+      '<td class="num">' + (o.cpc === null ? '—' : fmtBRL2.format(o.cpc)) + '</td>' +
+      '</tr>';
+  }).join('');
+}
+
+// ---------- Curva ABC chart (static, not filtered by date/canal/produto) ----------
+function renderCurvaAbc() {
+  var sorted = CURVA_ABC.slice().sort(function (a, b) { return b[1] - a[1]; });
+  var top = sorted.slice(0, 10);
+  var restSum = sorted.slice(10).reduce(function (s, r) { return s + r[1]; }, 0);
+  var restPct = sorted.slice(10).reduce(function (s, r) { return s + r[2]; }, 0);
+  var restSkus = sorted.slice(10).reduce(function (s, r) { return s + r[3]; }, 0);
+  var items = top.map(function (r) { return { label: r[0], value: r[1], pct: r[2], skus: r[3] }; });
+  items.push({ label: 'Outras 44 linhas (residual, cada uma < ' + fmtBRL0.format(top[9][1]) + ')', value: restSum, pct: restPct, skus: restSkus, isOther: true });
+
+  var domainMax = niceMax(items[0].value * 1.1);
+  var container = document.getElementById('curvaAbcChartWrap');
+  var html = '<div class="barlist">';
+  items.forEach(function (o) {
+    var pct = Math.min(100, (o.value / domainMax) * 100);
+    var color = o.isOther ? 'var(--series-gray)' : 'var(--series-1)';
+    html += '<div class="row-b">' +
+      '<div class="rname" title="' + o.label.replace(/"/g, '&quot;') + '">' + o.label + '</div>' +
+      '<div class="track"><div class="fill" style="width:' + pct + '%;background:' + color + '"></div></div>' +
+      '<div class="rval">' + fmtBRL0.format(o.value) + ' <span style="color:var(--text-muted);font-weight:400;">(' + fmtPct1.format(o.pct) + '%)</span></div>' +
+      '</div>';
+  });
+  html += '</div>';
+  container.innerHTML = html;
+
+  var tip = ensureTooltip(container);
+  container.querySelectorAll('.row-b').forEach(function (rowEl, idx) {
+    var o = items[idx];
+    rowEl.addEventListener('mousemove', function (evt) {
+      var cw = container.getBoundingClientRect();
+      tip.innerHTML = '<div style="margin-bottom:4px;font-weight:600;">' + o.label + '</div>' +
+        '<div class="row"><span>Faturamento (8m)</span><strong>' + fmtBRL0.format(o.value) + '</strong></div>' +
+        '<div class="row"><span>% do total</span><strong>' + fmtPct1.format(o.pct) + '%</strong></div>' +
+        '<div class="row"><span>SKUs</span><strong>' + fmtNum0.format(o.skus) + '</strong></div>';
+      var left = (evt.clientX - cw.left) + 14;
+      if (left > cw.width - 190) left = (evt.clientX - cw.left) - 190;
+      tip.style.left = left + 'px';
+      tip.style.top = (evt.clientY - cw.top - 40) + 'px';
+      tip.style.opacity = '1';
+    });
+    rowEl.addEventListener('mouseleave', function () { tip.style.opacity = '0'; });
+  });
+}
+
+function renderCurvaAbcFullTable() {
+  var sorted = CURVA_ABC.slice().sort(function (a, b) { return b[1] - a[1]; });
+  var tbody = document.querySelector('#curvaAbcFullTable tbody');
+  tbody.innerHTML = sorted.map(function (r) {
+    return '<tr><td class="strong">' + r[0] + '</td><td class="num">' + fmtBRL0.format(r[1]) + '</td><td class="num">' + fmtPct1.format(r[2]) + '%</td><td class="num">' + fmtNum0.format(r[3]) + '</td></tr>';
+  }).join('');
+}
+
+// ---------- cross-reference table (ads x curva ABC), reacts to days/canal only ----------
+var CROSS_REF_MAP = [
+  { produtoKey: 'Piscina CK300', curvaName: 'Capa de Piscina CK300 (produto real)' },
+  { produtoKey: 'CK500 (Segurança)', curvaName: 'CK500 (Capa de Segurança, produto real)' },
+  { produtoKey: 'Tela Shade', curvaName: 'Tela Shade Sombreamento (produto real)' },
+  { produtoKey: 'Capa Térmica', curvaName: 'Capa Térmica p/ Piscina' },
+  { produtoKey: 'Tatame', curvaName: 'Tatame/CK600' },
+  { produtoKey: null, curvaName: "CKP500 (Polietileno) — 100% capa de piscina, sem mistura" }
+];
+
+// Margem real calculada a partir de venda real do ERP (03/08/2026), respeitando estrutura pai/filho +
+// tabela oficial de imposto/despesa por regime (Presumido/Simples, confirmada pelo Mario).
+// "bruta" = venda - CMV do item. "liquidaProvavel" = cenário mais provável (Simples + canal marketplace).
+// Ver projects/material/margem-real-por-produto-2026-08-03.md pro método e as 3 faixas (melhor/provável/pior caso).
+var MARGEM_REAL = {
+  'CK500 (Capa de Segurança, produto real)': { bruta: 72.8, liquidaProvavel: 27.5, risco: false },
+  'CKP500 (Polietileno)':        { bruta: 67.5, liquidaProvavel: 22.3, risco: false },
+  'Tela Shade Sombreamento (produto real)': { bruta: 67.1, liquidaProvavel: 21.9, risco: false },
+  'Capa de Piscina CK300 (produto real)': { bruta: 62.3, liquidaProvavel: 17.1, risco: false },
+  'Tatame/CK600':                 { bruta: 57.1, liquidaProvavel: 11.9, risco: false },
+  'Capa Térmica p/ Piscina':      { bruta: 46.2, liquidaProvavel: 1.0,  risco: true }
+};
+
+function findCurva(name) {
+  for (var i = 0; i < CURVA_ABC.length; i++) if (CURVA_ABC[i][0] === name) return CURVA_ABC[i];
+  return null;
+}
+
+function renderCrossRef() {
+  var tbody = document.getElementById('crossRefBody');
+  var html = '';
+  CROSS_REF_MAP.forEach(function (m) {
+    var c = findCurva(m.curvaName);
+    var revenue = c ? c[1] : 0, pct = c ? c[2] : 0;
+    var adsHtml;
+    if (m.produtoKey === null) {
+      adsHtml = '<td class="num" colspan="3" style="color:var(--text-muted);">sem campanha própria identificada — confirmar com Ynara/Lobodo se está dentro de "Capa Piscina - Geral"</td>';
+    } else {
+      var rows = filteredRows({ produto: m.produtoKey, campanha: 'all' });
+      var t = computeTotals(rows);
+      var roasCls = t.roas === null ? 'roas-nd' : (t.roas >= 1 ? 'roas-pos' : 'roas-neg');
+      adsHtml = '<td class="num">' + fmtBRL0.format(t.gasto) + '</td><td class="num">' + fmtBRL0.format(t.receita) + '</td><td class="num ' + roasCls + '">' + (t.roas === null ? '—' : t.roas.toFixed(2) + 'x') + '</td>';
+    }
+    var mg = MARGEM_REAL[m.curvaName];
+    var mgHtml;
+    if (mg) {
+      var mgBadgeCls = mg.risco ? 'parcial' : 'real';
+      mgHtml = '<td><span class="badge ' + mgBadgeCls + '" title="Bruta ' + mg.bruta.toFixed(1) + '% — venda menos custo direto. Líquida é a estimativa após taxa de canal, imposto e despesa fixa.">' +
+        mg.liquidaProvavel.toFixed(1) + '% líq.' + (mg.risco ? ' ⚠️' : '') + '</span></td>';
+    } else {
+      mgHtml = '<td><span class="badge pendente">pendente (categorização)</span></td>';
+    }
+    html += '<tr><td class="strong">' + m.curvaName + '</td><td class="num">' + fmtBRL0.format(revenue) + '</td><td class="num">' + fmtPct1.format(pct) + '%</td>' + adsHtml + mgHtml + '</tr>';
+  });
+  tbody.innerHTML = html;
+}
+
+// ---------- master render ----------
+function render() {
+  renderKPIs();
+  renderTimeSeries();
+  renderRoasBreakdown();
+  renderCampaignTable();
+  renderCrossRef();
+}
+
+// ---------- event wiring ----------
+document.getElementById('dateButtons').addEventListener('click', function (e) {
+  var btn = e.target.closest('button[data-days]');
+  if (!btn) return;
+  state.days = Number(btn.dataset.days);
+  this.querySelectorAll('button').forEach(function (b) { b.classList.toggle('active', b === btn); });
+  render();
+});
+
+document.getElementById('filterCanal').addEventListener('change', function () {
+  state.canal = this.value;
+  populateCampanhaFilter();
+  render();
+});
+
+document.getElementById('filterProduto').addEventListener('change', function () {
+  state.produto = this.value;
+  render();
+});
+
+document.getElementById('filterCampanha').addEventListener('change', function () {
+  state.campanha = this.value;
+  render();
+});
+
+document.getElementById('resetFilters').addEventListener('click', function () {
+  state = { days: 30, canal: 'all', produto: 'all', campanha: 'all' };
+  document.querySelectorAll('#dateButtons button').forEach(function (b) { b.classList.toggle('active', Number(b.dataset.days) === 30); });
+  document.getElementById('filterCanal').value = 'all';
+  populateProdutoFilter();
+  populateCampanhaFilter();
+  render();
+});
+
+document.querySelectorAll('.theme-toggle button').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    document.querySelectorAll('.theme-toggle button').forEach(function (b) { b.classList.toggle('active', b === btn); });
+    var val = btn.dataset.themeBtn;
+    if (val === 'auto') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', val);
+  });
+});
+
+// ---------- init ----------
+populateProdutoFilter();
+populateCampanhaFilter();
+renderCurvaAbc();
+renderCurvaAbcFullTable();
+render();
+
+window.addEventListener('resize', function () { renderTimeSeries(); });
+</script>
+<script>
+(function () {
+  var HASH = '68ea5ece2f37c5203bee5212140ab01f48035e5130a78df69d2604d17b146286';
+  function sha256Hex(text) {
+    var data = new TextEncoder().encode(text);
+    return crypto.subtle.digest('SHA-256', data).then(function (buf) {
+      return Array.prototype.map.call(new Uint8Array(buf), function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+    });
+  }
+  function unlock() {
+    document.getElementById('passGate').style.display = 'none';
+    document.getElementById('gatedContent').style.display = '';
+  }
+  if (sessionStorage.getItem('cikalaPassOk') === '1') { unlock(); return; }
+  function tryPass() {
+    var val = document.getElementById('passInput').value;
+    sha256Hex(val).then(function (h) {
+      if (h === HASH) { sessionStorage.setItem('cikalaPassOk', '1'); unlock(); }
+      else { document.getElementById('passErr').textContent = 'Senha incorreta.'; }
+    });
+  }
+  document.getElementById('passBtn').addEventListener('click', tryPass);
+  document.getElementById('passInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') tryPass(); });
+})();
+</script>
